@@ -44,20 +44,22 @@
   margin-top: 10px;
   display: flex;
   justify-content: space-between;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0 1rem;
 }
-.mmm-markets .mkt-foot span { white-space: nowrap; }
+.mmm-markets .mkt-foot span { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
-/* Rows */
+/* Rows: in a narrow region the chart shrinks and the label is cut short. */
 .mmm-markets.mkt-rows .mkt-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 5.2rem 4.4rem 3.6rem;
+  grid-template-columns: minmax(3.5rem, 1fr) minmax(2rem, 5.2rem) 4.4rem 3.6rem;
   gap: 0.7rem;
   align-items: center;
   padding: 0.38rem 0;
 }
 .mmm-markets.mkt-rows .mkt-row + .mkt-row { border-top: 1px solid var(--mkt-line); }
-.mmm-markets.mkt-rows .mkt-sym { color: var(--mkt-bright); font-size: 0.95rem; font-weight: 400; line-height: 1.1; }
+.mmm-markets.mkt-rows .mkt-label { min-width: 0; }
+.mmm-markets.mkt-rows .mkt-sym { color: var(--mkt-bright); font-size: 0.95rem; font-weight: 400; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mmm-markets.mkt-rows .mkt-name { font-size: 0.6rem; line-height: 1.3; color: var(--mkt-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mmm-markets.mkt-rows .mkt-price { color: var(--mkt-bright); font-size: 0.95rem; font-weight: 300; text-align: right; }
 .mmm-markets.mkt-rows .mkt-chg { font-size: 0.68rem; text-align: right; }
@@ -79,9 +81,14 @@
 .mmm-markets.mkt-featured .mkt-big { margin: 0.7rem 0 0.2rem; }
 .mmm-markets.mkt-mono.mkt-featured .mkt-big { color: var(--mkt-bright); }
 .mmm-markets.mkt-featured .mkt-axis { display: flex; justify-content: space-between; font-size: 0.5rem; color: var(--mkt-dim); border-top: 1px solid var(--mkt-line); padding-top: 0.2rem; }
-.mmm-markets.mkt-featured .mkt-rest { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem 1.4rem; margin-top: 0.7rem; font-size: 0.68rem; }
-.mmm-markets.mkt-featured .mkt-rest div { display: flex; justify-content: space-between; gap: 0.4rem; white-space: nowrap; }
-.mmm-markets.mkt-featured .mkt-rest b { font-weight: 400; color: var(--mkt-text); }
+/*
+ * Two columns; one when two no longer fit (under about 17 rem). The max
+ * width lets the browser count two columns while it sizes the module to its
+ * content.
+ */
+.mmm-markets.mkt-featured .mkt-rest { display: grid; max-width: 21rem; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.25rem 1.4rem; margin-top: 0.7rem; font-size: 0.68rem; }
+.mmm-markets.mkt-featured .mkt-rest div { display: flex; justify-content: space-between; gap: 0.4rem; white-space: nowrap; min-width: 0; }
+.mmm-markets.mkt-featured .mkt-rest b { font-weight: 400; color: var(--mkt-text); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .mmm-markets.mkt-featured .mkt-rest .mkt-chg { display: inline; }
 .mmm-markets.mkt-featured .mkt-dots { display: flex; gap: 0.3rem; justify-content: center; margin-top: 0.6rem; }
 .mmm-markets.mkt-featured .mkt-dots i { width: 0.28rem; height: 0.28rem; border-radius: 50%; background: var(--mkt-line); }
@@ -98,7 +105,7 @@
 
 .mmm-markets .mkt-skel-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 5.2rem 4.4rem 3.6rem;
+  grid-template-columns: minmax(3.5rem, 1fr) minmax(2rem, 5.2rem) 4.4rem 3.6rem;
   gap: 0.7rem;
   align-items: center;
   padding: 0.38rem 0;

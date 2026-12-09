@@ -31,6 +31,7 @@ All notable changes to this project are documented in this file. The format foll
 - After the close, a Tiingo price is dated at the close, not at Tiingo's later refresh, and no longer adds a second point for the same day to the chart.
 - A Tiingo refusal for too many requests uses up the hour: no more requests are sent until it ends. A rejected Tiingo key is not tried again for an hour, and a Tiingo error about the token counts as a rejected key.
 - Tiingo share classes such as `BRK.B` are asked for as Tiingo writes them (`brk-b`).
+- Narrow regions no longer overflow: in rows the chart column shrinks and long symbols are cut short with an ellipsis (down to about 15.6 rem), the featured layout's list below the chart falls to one column under about 17 rem, and the footer wraps. Normal widths look as before.
 - Alpha Vantage symbols are asked for one at a time, and only a notice about the daily limit stops requests for the rest of the day.
 - While the market is closed, a Tiingo price from after the close is kept until the market opens instead of being asked for every hour.
 - Daily reference rates show as old only after five days, so Easter does not mark them.

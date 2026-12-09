@@ -131,3 +131,17 @@ test("the CSS styles only prefixed classes", () => {
 	const loose = [...classes].filter((c) => !MM_CLASSES.has(c) && !c.startsWith("mkt-"));
 	assert.deepEqual(loose, []);
 });
+
+test("narrow regions: the rows' chart column shrinks, labels are cut short, the featured list can fall to one column", () => {
+	const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "css", "MMM-Markets.css"), "utf8");
+	const rule = (selector) => {
+		const at = css.indexOf(`${selector} {`);
+		assert.ok(at >= 0, selector);
+		return css.slice(at, css.indexOf("}", at));
+	};
+	assert.match(rule(".mmm-markets.mkt-rows .mkt-row"), /grid-template-columns: minmax\(3\.5rem, 1fr\) minmax\(2rem, 5\.2rem\) 4\.4rem 3\.6rem/);
+	assert.match(rule(".mmm-markets.mkt-rows .mkt-sym"), /text-overflow: ellipsis/);
+	assert.match(rule(".mmm-markets.mkt-rows .mkt-label"), /min-width: 0/);
+	assert.match(rule(".mmm-markets.mkt-featured .mkt-rest"), /repeat\(auto-fill, minmax\(8rem, 1fr\)\)/);
+	assert.match(rule(".mmm-markets .mkt-foot"), /flex-wrap: wrap/);
+});
