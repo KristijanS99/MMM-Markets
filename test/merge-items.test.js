@@ -44,3 +44,10 @@ test("merging does not change the previous map", () => {
 	assert.equal(previous.size, 1);
 	assert.equal(merged.size, 2);
 });
+
+test("a missing or rejected key replaces even a good item", () => {
+	for (const status of ["needs-key", "rejected"]) {
+		const item = { symbol: "AAPL", type: "stock", status };
+		assert.equal(mergeItems(new Map([[key, good]]), [item]).get(key), item, status);
+	}
+});

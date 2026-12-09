@@ -23,7 +23,11 @@ Module.register("MMM-Markets", {
 		updateInterval: 5 * 60 * 1000,
 		rotateInterval: 15 * 1000,
 		showFooter: true,
-		provider: "demo",
+		stockProvider: "",
+		currencyProvider: "frankfurter",
+		tiingoKey: "",
+		alphaVantageKey: "",
+		provider: "",
 		demoState: "live"
 	},
 
@@ -105,9 +109,15 @@ Module.register("MMM-Markets", {
 		this.lastRequestAt = Date.now();
 		clearTimeout(this.waitTimer);
 		this.waitTimer = setTimeout(() => { this.waiting = false; }, 2 * this.updateInterval());
+		// The keys have to travel to the helper, which asks the sources; the
+		// helper never sends them back and never logs them.
 		this.sendSocketNotification("MARKETS_REQUEST", {
 			identifier: this.identifier,
 			provider: this.config.provider,
+			stockProvider: this.config.stockProvider,
+			currencyProvider: this.config.currencyProvider,
+			tiingoKey: this.config.tiingoKey,
+			alphaVantageKey: this.config.alphaVantageKey,
 			demoState: this.config.demoState,
 			symbols: this.symbols.map(({ symbol, type }) => ({ symbol, type }))
 		});
@@ -150,6 +160,7 @@ Module.register("MMM-Markets", {
 			type: entry.type,
 			name: entry.name || (quote && quote.name) || "",
 			status: item ? item.status : "pending",
+			source: item ? item.source : undefined,
 			quote,
 			history: item && item.history ? item.history.map((p) => p.v) : [],
 			fullHistory: item && item.history ? item.history : [],
@@ -206,7 +217,10 @@ Module.register("MMM-Markets", {
 	},
 
 	problemText (v) {
-		return v.status === "unknown" ? this.translate("UNKNOWN_SYMBOL") : this.translate("NOT_AVAILABLE");
+		if (v.status === "unknown") return this.translate("UNKNOWN_SYMBOL");
+		if (v.status === "needs-key") return this.translate("NEEDS_KEY");
+		if (v.status === "rejected") return this.translate("KEY_REJECTED", { source: v.source || "" });
+		return this.translate("NOT_AVAILABLE");
 	},
 
 	// ---- Layouts ------------------------------------------------------------
@@ -362,31 +376,23 @@ Module.register("MMM-Markets", {
 		const opts = this.formatOptions();
 		const foot = this.el("div", "foot");
 		const quotes = views.filter((v) => v.quote).map((v) => v.quote);
-		const stocks = quotes.filter((q) => q.type === "stock");
-		const allClosed = stocks.length > 0 && stocks.every((q) => !q.marketOpen);
+		const parts = MarketsCore.footerParts(quotes, { networkError: this.networkError, demo: this.config.provider === "demo" });
 
-		let left;
-		let right;
-		if (this.networkError) {
-			left = this.translate("CONNECTION_LOST");
-		} else if (allClosed) {
-			const next = Math.min(...stocks.map((q) => q.nextOpen).filter(Number.isFinite));
-			left = Number.isFinite(next)
-				? this.translate("MARKET_CLOSED_OPENS", { when: MarketsCore.formatWeekdayTime(next, opts) })
-				: this.translate("MARKET_CLOSED");
-		} else if (stocks.length > 0) {
-			left = this.translate("MARKET_OPEN");
-		} else {
-			left = this.translate("EXCHANGE_RATES");
+		let left = "";
+		if (parts.left && parts.left.when !== undefined) {
+			left = this.translate(parts.left.key, { when: MarketsCore.formatWeekdayTime(parts.left.when, opts) });
+		} else if (parts.left) {
+			left = this.translate(parts.left.key);
 		}
 
-		if (allClosed && !this.networkError) {
-			const last = Math.max(...stocks.map((q) => q.time));
-			right = this.translate("LAST_PRICE", { when: MarketsCore.formatWeekdayTime(last, opts) });
-		} else {
-			right = this.translate("UPDATED", { time: MarketsCore.formatTime(this.updatedAt, opts) });
-		}
-		if (this.config.provider === "demo") right = `${this.translate("DEMO")} · ${right}`;
+		const time = parts.time.key === "LAST_PRICE"
+			? this.translate("LAST_PRICE", { when: MarketsCore.formatWeekdayTime(parts.time.when, opts) })
+			: this.translate("UPDATED", { time: MarketsCore.formatTime(this.updatedAt, opts) });
+		const right = [
+			parts.demo ? this.translate("DEMO") : "",
+			parts.credit ? this.translate(parts.credit.key, { sources: parts.credit.sources }) : "",
+			time
+		].filter(Boolean).join(" · ");
 
 		foot.append(this.el("span", null, left), this.el("span", null, right));
 		return foot;

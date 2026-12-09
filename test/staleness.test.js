@@ -35,3 +35,8 @@ test("a quote without a time is stale", () => {
 	assert.equal(isStale({ type: "stock", marketOpen: true }, now, updateInterval), true);
 	assert.equal(isStale(null, now, updateInterval), true);
 });
+
+test("an end-of-day price is judged like a closed market's, even while open", () => {
+	assert.equal(isStale({ type: "stock", marketOpen: true, endOfDay: true, time: now - 20 * hour }, now, updateInterval), false);
+	assert.equal(isStale({ type: "stock", marketOpen: true, endOfDay: true, time: now - 5 * day }, now, updateInterval), true);
+});
