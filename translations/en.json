@@ -1,0 +1,17 @@
+{
+	"MARKET_OPEN": "Market open",
+	"MARKET_CLOSED": "Market closed",
+	"MARKET_CLOSED_OPENS": "Market closed · opens {when}",
+	"EXCHANGE_RATES": "Reference rates",
+	"UPDATED": "Updated {time}",
+	"LAST_PRICE": "Last price {when}",
+	"CONNECTION_LOST": "No connection · last prices",
+	"NO_CONNECTION": "Can't reach the price source. Trying again in {when}.",
+	"MINUTES": "{minutes} minutes",
+	"A_MINUTE": "a minute",
+	"UNKNOWN_SYMBOL": "Unknown symbol",
+	"NOT_AVAILABLE": "Not available",
+	"NO_SYMBOLS": "No symbols configured.",
+	"DAYS": "{days} days",
+	"DEMO": "Demo data"
+}

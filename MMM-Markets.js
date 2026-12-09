@@ -1,0 +1,376 @@
+/**
+ * MMM-Markets: stocks and currencies with quiet line charts.
+ * The module asks its node helper for prices over socket notifications;
+ * the helper answers from a provider. All text reaches the page through
+ * textContent, never innerHTML.
+ */
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+Module.register("MMM-Markets", {
+	requiresVersion: "2.38.0",
+
+	defaults: {
+		layout: "rows",
+		colors: "soft",
+		symbols: [
+			{ symbol: "AAPL", type: "stock" },
+			{ symbol: "NVDA", type: "stock" },
+			{ symbol: "MSFT", type: "stock" },
+			{ symbol: "EUR/USD", type: "currency" },
+			{ symbol: "EUR/CZK", type: "currency" }
+		],
+		updateInterval: 5 * 60 * 1000,
+		rotateInterval: 15 * 1000,
+		showFooter: true,
+		provider: "demo",
+		demoState: "live"
+	},
+
+	getScripts () {
+		return [this.file("lib/markets-core.js")];
+	},
+
+	getStyles () {
+		return ["MMM-Markets.css"];
+	},
+
+	getTranslations () {
+		return { en: "translations/en.json" };
+	},
+
+	start () {
+		Log.info(`Starting module: ${this.name}`);
+		this.items = new Map();
+		this.loaded = false;
+		this.networkError = false;
+		this.configError = null;
+		this.updatedAt = null;
+		this.featured = 0;
+		this.symbols = this.normaliseSymbols(this.config.symbols);
+		this.startTimers();
+	},
+
+	suspend () {
+		this.stopTimers();
+	},
+
+	resume () {
+		this.startTimers();
+	},
+
+	/**
+	 * Reads the configured symbols into { symbol, name, type }.
+	 * @param {Array<object|string>} list The configured symbols.
+	 * @returns {{symbol: string, name?: string, type: string}[]} The symbols.
+	 */
+	normaliseSymbols (list) {
+		return (Array.isArray(list) ? list : [])
+			.map((entry) => (typeof entry === "string" ? { symbol: entry } : entry))
+			.filter((entry) => entry && typeof entry.symbol === "string" && entry.symbol.trim() !== "")
+			.map((entry) => ({ symbol: entry.symbol.trim(), name: entry.name, type: entry.type || "stock" }));
+	},
+
+	startTimers () {
+		this.stopTimers();
+		this.request();
+		this.updateTimer = setInterval(() => this.request(), Math.max(this.config.updateInterval, 10 * 1000));
+		if (this.config.layout === "featured") {
+			this.rotateTimer = setInterval(() => this.rotate(), Math.max(this.config.rotateInterval, 2000));
+		}
+	},
+
+	stopTimers () {
+		clearInterval(this.updateTimer);
+		clearInterval(this.rotateTimer);
+		this.updateTimer = null;
+		this.rotateTimer = null;
+	},
+
+	request () {
+		this.sendSocketNotification("MARKETS_REQUEST", {
+			identifier: this.identifier,
+			provider: this.config.provider,
+			demoState: this.config.demoState,
+			symbols: this.symbols.map(({ symbol, type }) => ({ symbol, type }))
+		});
+	},
+
+	rotate () {
+		const count = this.featuredItems().length;
+		if (count < 2) return;
+		this.featured = (this.featured + 1) % count;
+		this.updateDom(600);
+	},
+
+	socketNotificationReceived (notification, payload) {
+		if (notification !== "MARKETS_DATA" || !payload || payload.identifier !== this.identifier) return;
+		this.configError = payload.configError || null;
+		this.networkError = Boolean(payload.networkError);
+		for (const item of payload.items) {
+			const key = `${item.type}:${item.symbol}`;
+			// Without a connection the last values stay.
+			if (item.status === "network" && this.items.has(key)) continue;
+			this.items.set(key, item);
+		}
+		if (payload.items.some((item) => item.status !== "network")) {
+			this.loaded = true;
+			this.updatedAt = Date.now();
+		}
+		this.updateDom(this.loaded ? 0 : 300);
+	},
+
+	// ---- Formatting ---------------------------------------------------------
+
+	formatOptions () {
+		const mm = globalThis.config || {};
+		return { locale: mm.locale || mm.language || "en-GB", hour12: mm.timeFormat === 12 };
+	},
+
+	view (entry) {
+		const item = this.items.get(`${entry.type}:${entry.symbol}`);
+		const quote = item && item.status === "ok" ? item.quote : null;
+		return {
+			symbol: entry.symbol,
+			type: entry.type,
+			name: entry.name || (quote && quote.name) || "",
+			status: item ? item.status : "pending",
+			quote,
+			history: item && item.history ? item.history.map((p) => p.v) : [],
+			fullHistory: item && item.history ? item.history : [],
+			stale: quote ? MarketsCore.isStale(quote, Date.now(), this.config.updateInterval) : false
+		};
+	},
+
+	views () {
+		return this.symbols.map((entry) => this.view(entry));
+	},
+
+	featuredItems () {
+		return this.views().filter((v) => v.status === "ok");
+	},
+
+	// ---- DOM helpers --------------------------------------------------------
+
+	el (tag, className, text) {
+		const node = document.createElement(tag);
+		if (className) node.className = className;
+		if (text !== undefined && text !== null) node.textContent = String(text);
+		return node;
+	},
+
+	spark (values, width, height) {
+		const path = MarketsCore.sparkline(values, width, height);
+		const svg = document.createElementNS(SVG_NS, "svg");
+		svg.setAttribute("class", "spark");
+		svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+		svg.setAttribute("width", "100%");
+		svg.setAttribute("height", String(height));
+		svg.setAttribute("preserveAspectRatio", "none");
+		svg.setAttribute("aria-hidden", "true");
+		if (path) {
+			const area = document.createElementNS(SVG_NS, "path");
+			area.setAttribute("class", "a");
+			area.setAttribute("d", path.area);
+			const line = document.createElementNS(SVG_NS, "path");
+			line.setAttribute("class", "l");
+			line.setAttribute("d", path.line);
+			line.setAttribute("vector-effect", "non-scaling-stroke");
+			svg.append(area, line);
+		}
+		return svg;
+	},
+
+	price (v) {
+		return MarketsCore.formatPrice(v.quote ? v.quote.price : null, { ...this.formatOptions(), type: v.type });
+	},
+
+	change (v, className) {
+		const pct = v.quote ? v.quote.changePercent : null;
+		return this.el("div", `chg ${MarketsCore.direction(pct)}${className ? ` ${className}` : ""}`, MarketsCore.formatPercent(pct));
+	},
+
+	problemText (v) {
+		return v.status === "unknown" ? this.translate("UNKNOWN_SYMBOL") : this.translate("NOT_AVAILABLE");
+	},
+
+	// ---- Layouts ------------------------------------------------------------
+
+	getDom () {
+		const root = this.el("div", `mmm-markets ${this.config.colors === "mono" ? "mono" : "soft"}`);
+		const layout = ["rows", "tiles", "featured"].includes(this.config.layout) ? this.config.layout : "rows";
+		root.classList.add(layout);
+
+		if (this.configError) {
+			root.append(this.el("div", "msg", this.configError));
+			return root;
+		}
+		if (this.symbols.length === 0) {
+			root.append(this.el("div", "msg", this.translate("NO_SYMBOLS")));
+			return root;
+		}
+		if (!this.loaded) {
+			if (this.networkError) {
+				root.append(this.el("div", "msg", this.retryText()));
+			} else {
+				root.append(this.skeleton());
+			}
+			return root;
+		}
+
+		const views = this.views();
+		if (layout === "tiles") root.append(this.tiles(views));
+		else if (layout === "featured") root.append(...this.featuredLayout(views));
+		else root.append(...views.map((v) => this.row(v)));
+
+		if (this.config.showFooter) root.append(this.footer(views));
+		return root;
+	},
+
+	retryText () {
+		const minutes = Math.round(this.config.updateInterval / 60000);
+		const when = minutes <= 1 ? this.translate("A_MINUTE") : this.translate("MINUTES", { minutes });
+		return this.translate("NO_CONNECTION", { when });
+	},
+
+	skeleton () {
+		const frag = document.createDocumentFragment();
+		const count = Math.min(Math.max(this.symbols.length, 1), 3);
+		for (let i = 0; i < count; i++) {
+			const row = this.el("div", "row skel-row");
+			const first = this.el("div", "skel");
+			first.style.width = "60%";
+			row.append(first, this.el("div", "skel"), this.el("div", "skel"), this.el("div", "skel"));
+			frag.append(row);
+		}
+		const wrap = this.el("div", "rows-skeleton");
+		wrap.append(frag);
+		return wrap;
+	},
+
+	row (v) {
+		const row = this.el("div", "row");
+		const label = this.el("div", "label");
+		const ok = v.status === "ok";
+		label.append(this.el("div", `sym bright${ok ? "" : " missing"}`, v.symbol));
+		const name = ok ? v.name : this.problemText(v);
+		if (name) label.append(this.el("div", "name dimmed", name));
+		row.append(label);
+
+		if (!ok) {
+			row.classList.add("problem");
+			row.append(this.el("div", "spark-cell"), this.el("div", "price light missing", "–"), this.el("div", "chg"));
+			return row;
+		}
+		if (v.stale) row.classList.add("stale");
+		const dir = MarketsCore.direction(v.quote.changePercent);
+		const cell = this.el("div", `spark-cell ${dir}`);
+		cell.append(this.spark(v.history, 100, 26));
+		row.append(cell, this.el("div", "price bright light", this.price(v)), this.change(v));
+		return row;
+	},
+
+	tiles (views) {
+		const grid = this.el("div", "grid");
+		for (const v of views) {
+			const ok = v.status === "ok";
+			const tile = this.el("div", "tile");
+			tile.append(this.el("div", `sym${ok ? "" : " missing"}`, v.symbol));
+			if (!ok) {
+				tile.classList.add("problem");
+				tile.append(this.el("div", "price light missing", "–"), this.el("div", "name dimmed", this.problemText(v)));
+				grid.append(tile);
+				continue;
+			}
+			if (v.stale) tile.classList.add("stale");
+			const dir = MarketsCore.direction(v.quote.changePercent);
+			const cell = this.el("div", `spark-cell ${dir}`);
+			cell.append(this.spark(v.history, 100, 30));
+			tile.append(this.el("div", "price bright light", this.price(v)), this.change(v), cell);
+			grid.append(tile);
+		}
+		return grid;
+	},
+
+	featuredLayout (views) {
+		const ok = views.filter((v) => v.status === "ok");
+		if (ok.length === 0) return views.map((v) => this.row(v));
+		const index = this.featured % ok.length;
+		const main = ok[index];
+		const opts = this.formatOptions();
+
+		const top = this.el("div", `top${main.stale ? " stale" : ""}`);
+		const left = this.el("div");
+		left.append(this.el("div", "sym bright", main.symbol));
+		const days = MarketsCore.spanDays(main.fullHistory);
+		const period = days > 0 ? this.translate("DAYS", { days }) : "";
+		left.append(this.el("div", "name dimmed", [main.name, period].filter(Boolean).join(" · ")));
+		const right = this.el("div");
+		right.append(this.el("div", "price bright light", this.price(main)), this.change(main));
+		top.append(left, right);
+
+		const big = this.el("div", `big ${MarketsCore.direction(main.quote.changePercent)}`);
+		big.append(this.spark(main.history, 300, 84));
+
+		const axis = this.el("div", "axis");
+		for (const label of MarketsCore.axisLabels(main.fullHistory, opts)) axis.append(this.el("span", null, label));
+
+		// The others, starting after the featured one.
+		const others = views.filter((v) => v !== main);
+		const start = others.indexOf(ok[(index + 1) % ok.length]);
+		const ordered = start > 0 ? [...others.slice(start), ...others.slice(0, start)] : others;
+		const rest = this.el("div", "rest");
+		for (const v of ordered.slice(0, 4)) {
+			const line = this.el("div", v.status === "ok" ? (v.stale ? "stale" : "") : "problem");
+			line.append(this.el("b", null, v.symbol));
+			const value = this.el("span");
+			value.append(document.createTextNode(`${this.price(v)} `));
+			if (v.status === "ok") value.append(this.change(v));
+			line.append(value);
+			rest.append(line);
+		}
+
+		const parts = [top, big, axis];
+		if (ordered.length > 0) parts.push(rest);
+		if (ok.length > 1) {
+			const dots = this.el("div", "dots");
+			ok.forEach((_, i) => dots.append(this.el("i", i === index ? "on" : "")));
+			parts.push(dots);
+		}
+		return parts;
+	},
+
+	footer (views) {
+		const opts = this.formatOptions();
+		const foot = this.el("div", "foot");
+		const quotes = views.filter((v) => v.quote).map((v) => v.quote);
+		const stocks = quotes.filter((q) => q.type === "stock");
+		const allClosed = stocks.length > 0 && stocks.every((q) => !q.marketOpen);
+
+		let left;
+		let right;
+		if (this.networkError) {
+			left = this.translate("CONNECTION_LOST");
+		} else if (allClosed) {
+			const next = Math.min(...stocks.map((q) => q.nextOpen).filter(Number.isFinite));
+			left = Number.isFinite(next)
+				? this.translate("MARKET_CLOSED_OPENS", { when: MarketsCore.formatWeekdayTime(next, opts) })
+				: this.translate("MARKET_CLOSED");
+		} else if (stocks.length > 0) {
+			left = this.translate("MARKET_OPEN");
+		} else {
+			left = this.translate("EXCHANGE_RATES");
+		}
+
+		if (allClosed && !this.networkError) {
+			const last = Math.max(...stocks.map((q) => q.time));
+			right = this.translate("LAST_PRICE", { when: MarketsCore.formatWeekdayTime(last, opts) });
+		} else {
+			right = this.translate("UPDATED", { time: MarketsCore.formatTime(this.updatedAt, opts) });
+		}
+		if (this.config.provider === "demo") right = `${this.translate("DEMO")} · ${right}`;
+
+		foot.append(this.el("span", null, left), this.el("span", null, right));
+		return foot;
+	}
+});
