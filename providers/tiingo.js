@@ -141,7 +141,10 @@ function createTiingoProvider ({ key, fetch = globalThis.fetch, now = Date.now, 
 			setImmediate(() => {
 				const waiting = batch;
 				batch = null;
-				sendBatch(waiting);
+				// Whatever goes wrong, nobody is left waiting.
+				sendBatch(waiting).catch((error) => {
+					for (const { reject } of waiting.values()) reject(error);
+				});
 			});
 		}
 		batch.set(ticker, { resolve, reject });
