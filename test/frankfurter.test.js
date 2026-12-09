@@ -1,6 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { createFrankfurterProvider } = require("../providers/frankfurter.js");
+const { fakeFetch } = require("./fake-fetch.js");
 
 const now = Date.UTC(2026, 11, 9, 17);
 const hour = 60 * 60 * 1000;
@@ -10,22 +11,6 @@ const rows = [
 	{ date: "2026-12-09", base: "EUR", quote: "USD", rate: 1.1016 },
 	{ date: "2026-12-08", base: "EUR", quote: "USD", rate: 1.09 }
 ];
-
-/**
- * A fetch that answers from a function and records the URLs.
- * @param {(url: string) => {status: number, body: any}} answer The answer.
- * @returns {Function & {urls: string[]}} The fetch.
- */
-function fakeFetch (answer) {
-	const urls = [];
-	const fetch = async (url) => {
-		urls.push(url);
-		const { status, body } = answer(url);
-		return { status, ok: status >= 200 && status < 300, text: async () => (typeof body === "string" ? body : JSON.stringify(body)) };
-	};
-	fetch.urls = urls;
-	return fetch;
-}
 
 test("asks the ECB route for ~30 days of the pair", async () => {
 	const fetch = fakeFetch(() => ({ status: 200, body: rows }));
