@@ -206,7 +206,7 @@ function createDemoProvider ({ state = "live", now = Date.now } = {}) {
 		async quote (symbol, type) {
 			const s = await gate(symbol, type, true);
 			const { name, price, previousClose, changePercent } = shape(s, type);
-			const quote = { symbol: s, type, price, previousClose, change: round(price - previousClose, 4), changePercent, ...market(type) };
+			const quote = { symbol: s, type, price, previousClose, change: round(price - previousClose, 4), changePercent, ...market(type), source: "demo" };
 			if (name) quote.name = name;
 			return quote;
 		},

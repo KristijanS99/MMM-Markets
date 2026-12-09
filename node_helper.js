@@ -1,19 +1,26 @@
 /**
  * MMM-Markets node helper: answers the module's requests for prices from a
  * provider chosen per symbol by its type. Histories are cached for about
- * 24 hours; quotes are asked for on every update.
+ * 24 hours; each provider keeps its own answers as long as its source
+ * allows (see `providers/`).
+ *
+ * The request carries the user's API keys (MagicMirror² has no other way
+ * to hand module config to a helper). They are passed to the providers
+ * only: never logged, never sent back, and provider instances are kept by
+ * a hash of the key, not the key.
  */
 
 const NodeHelper = require("node_helper");
 const Log = require("logger");
 const { createProviders } = require("./providers/index.js");
 const { createHistoryCache } = require("./lib/history-cache.js");
-const { fetchItem } = require("./lib/fetch-item.js");
+const { fetchItem, reportFor } = require("./lib/fetch-item.js");
 
 module.exports = NodeHelper.create({
 	start () {
 		Log.log(`Starting node helper for: ${this.name}`);
-		this.instances = new Map();
+		this.registry = new Map();
+		this.reported = new Set();
 		this.histories = createHistoryCache();
 		this.answering = new Set();
 	},
@@ -31,37 +38,51 @@ module.exports = NodeHelper.create({
 	},
 
 	/**
-	 * The providers for a provider name and demo state, shared by every
-	 * module instance that uses them, so that a provider's state (and later
-	 * its request budget) lasts between updates.
+	 * The providers for a request. Instances live in a registry shared by
+	 * every module instance, so that a provider's caches and request budget
+	 * last between updates.
 	 * @param {object} payload The request.
 	 * @returns {object} The providers.
 	 */
 	providersFor (payload) {
-		const key = `${payload.provider}:${payload.demoState}`;
-		if (!this.instances.has(key)) {
-			this.instances.set(key, createProviders({ provider: payload.provider, demoState: payload.demoState }));
-		}
-		return this.instances.get(key);
+		const { provider, stockProvider, currencyProvider, tiingoKey, alphaVantageKey, demoState } = payload;
+		return createProviders({ provider, stockProvider, currencyProvider, tiingoKey, alphaVantageKey, demoState }, { registry: this.registry });
+	},
+
+	/**
+	 * Logs a problem once per provider instance and message, not on every
+	 * update.
+	 * @param {string} id The provider instance's id (holds no key).
+	 * @param {{level: "warn"|"error", message: string}} report The level and the message (holds no key or URL).
+	 */
+	reportOnce (id, { level, message }) {
+		const key = `${id}:${message}`;
+		if (this.reported.has(key)) return;
+		this.reported.add(key);
+		Log[level](`${this.name}: ${message}`);
 	},
 
 	/**
 	 * Fetches every symbol of a request and sends the answer.
-	 * @param {{identifier: string, provider: string, demoState: string, symbols: {symbol: string, type: string}[]}} payload The request.
+	 * @param {{identifier: string, provider?: string, stockProvider?: string, currencyProvider?: string, tiingoKey?: string, alphaVantageKey?: string, demoState?: string, symbols: {symbol: string, type: string}[]}} payload The request.
 	 */
 	async answer (payload) {
 		const providers = this.providersFor(payload);
 		const items = await Promise.all(payload.symbols.map(async ({ symbol, type }) => {
 			let provider;
+			let id;
 			try {
 				provider = providers.forType(type);
+				id = providers.idFor(type);
 			} catch (error) {
 				Log.error(`${this.name}: ${symbol}: ${error.message}`);
 				return { symbol, type, status: "error", message: error.message };
 			}
-			const historyKey = `${provider.name}:${payload.demoState}:${type}:${String(symbol).toUpperCase()}`;
+			const historyKey = `${id}:${type}:${String(symbol).toUpperCase()}`;
 			const item = await fetchItem({ provider, histories: this.histories, historyKey, symbol, type });
 			if (item.status === "error") Log.error(`${this.name}: ${symbol}: ${item.message}`);
+			const report = reportFor(item);
+			if (report) this.reportOnce(id, report);
 			return item;
 		}));
 		const networkError = items.some((item) => item.status === "network");

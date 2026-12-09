@@ -1,8 +1,8 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { fetchItem, statusFor } = require("../lib/fetch-item.js");
+const { fetchItem, statusFor, reportFor } = require("../lib/fetch-item.js");
 const { createHistoryCache } = require("../lib/history-cache.js");
-const { UnknownSymbolError, NetworkError, RateLimitedError } = require("../providers/errors.js");
+const { UnknownSymbolError, NetworkError, RateLimitedError, MissingKeyError, KeyRejectedError } = require("../providers/errors.js");
 
 const quote = { symbol: "AAPL", type: "stock", price: 212.44, time: Date.UTC(2026, 11, 9, 14), marketOpen: true };
 const history = [
@@ -29,7 +29,16 @@ test("errors map to the states the module shows", () => {
 	assert.equal(statusFor(new UnknownSymbolError("X")), "unknown");
 	assert.equal(statusFor(new NetworkError("down")), "network");
 	assert.equal(statusFor(new RateLimitedError("slow down")), "limited");
+	assert.equal(statusFor(new MissingKeyError("stock")), "needs-key");
+	assert.equal(statusFor(new KeyRejectedError("Tiingo")), "rejected");
 	assert.equal(statusFor(new Error("boom")), "error");
+});
+
+test("a rejected key names its source, and no message", async () => {
+	const item = await run(stub({ quote: async () => { throw new KeyRejectedError("Tiingo"); } }));
+	assert.equal(item.status, "rejected");
+	assert.equal(item.source, "Tiingo");
+	assert.equal(item.message, undefined);
 });
 
 test("a rate limit is its own error", () => {
@@ -86,4 +95,19 @@ test("the cached history is not changed by ending it at the quote", async () => 
 	const histories = createHistoryCache();
 	await run(stub(), histories);
 	assert.deepEqual(histories.get("stub:stock:AAPL"), history);
+});
+
+test("a rate limit names its source", async () => {
+	const item = await run(stub({ quote: async () => { throw new RateLimitedError("slow", "Tiingo"); } }));
+	assert.equal(item.status, "limited");
+	assert.equal(item.source, "Tiingo");
+});
+
+test("the states worth a log line once: a rate limit and a missing key warn, a rejected key is an error", () => {
+	assert.deepEqual(reportFor({ status: "limited", source: "Tiingo" }), { level: "warn", message: "Tiingo: rate limit reached. Prices that have not loaded yet wait for the limit to reset; loaded prices stay on screen." });
+	assert.deepEqual(reportFor({ status: "limited" }), { level: "warn", message: "The price source: rate limit reached. Prices that have not loaded yet wait for the limit to reset; loaded prices stay on screen." });
+	assert.deepEqual(reportFor({ status: "needs-key" }), { level: "warn", message: "Stocks need an API key: set tiingoKey or alphaVantageKey (see the README)." });
+	assert.deepEqual(reportFor({ status: "rejected", source: "Tiingo" }), { level: "error", message: "Tiingo rejected the key. Check the key in the module's config." });
+	assert.equal(reportFor({ status: "ok" }), null);
+	assert.equal(reportFor({ status: "network" }), null);
 });

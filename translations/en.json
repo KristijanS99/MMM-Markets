@@ -13,5 +13,11 @@
 	"NOT_AVAILABLE": "Not available",
 	"NO_SYMBOLS": "No symbols configured.",
 	"DAYS": "{days} days",
-	"DEMO": "Demo data"
+	"DEMO": "Demo data",
+	"EXCHANGE_RATES_ECB": "Reference rates · ECB",
+	"DATA": "Data: {sources}",
+	"RATES": "Rates: {sources}",
+	"NEEDS_KEY": "Needs an API key",
+	"KEY_REJECTED": "{source} rejected the key",
+	"RATE_LIMITED": "Rate limit reached"
 }

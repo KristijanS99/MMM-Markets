@@ -32,3 +32,19 @@ test("the given history is not changed", () => {
 	endHistoryAtQuote(history, { price: 12, time: monday });
 	assert.deepEqual(history, copy);
 });
+
+// Stocks: the trading date in New York decides, not the UTC day.
+const closeMon = Date.UTC(2026, 11, 7, 21);
+const closeTue = Date.UTC(2026, 11, 8, 21);
+const stockHistory = [{ t: closeMon, v: 10 }, { t: closeTue, v: 11 }];
+
+test("a stock quote stamped 21:30 in New York replaces that day's close", () => {
+	// Tuesday 8 December, 21:30 in New York: Wednesday in UTC.
+	const quote = { type: "stock", price: 12, time: Date.UTC(2026, 11, 9, 2, 30) };
+	assert.deepEqual(endHistoryAtQuote(stockHistory, quote), [{ t: closeMon, v: 10 }, { t: quote.time, v: 12 }]);
+});
+
+test("a stock quote of the next trading day in New York is appended", () => {
+	const quote = { type: "stock", price: 12, time: Date.UTC(2026, 11, 9, 15) };
+	assert.deepEqual(endHistoryAtQuote(stockHistory, quote), [...stockHistory, { t: quote.time, v: 12 }]);
+});

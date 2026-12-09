@@ -4,7 +4,7 @@ A [MagicMirror²](https://magicmirror.builders) module that shows stocks and cur
 
 ![Rows, tiles and featured layouts](screenshots/screenshot.png)
 
-> **Status:** early version. Today the module shows **demo data only**: the prices and lines are made up and labelled "Demo data". Real price sources come next (see [Data sources and terms](#data-sources-and-terms)).
+> **Status:** early version with live prices: exchange rates from the European Central Bank (no key needed) and stocks with your own free [Tiingo](https://www.tiingo.com) or [Alpha Vantage](https://www.alphavantage.co) key. See [Data sources and terms](#data-sources-and-terms). The screenshot uses the demo (`provider: "demo"`).
 
 ## Install
 
@@ -34,6 +34,7 @@ Add the module to the `modules` array in `config/config.js`:
 	config: {
 		layout: "rows",
 		colors: "soft",
+		tiingoKey: "your-tiingo-token", // secret: see "Data sources and terms"
 		symbols: [
 			{ symbol: "AAPL", type: "stock" },
 			{ symbol: "MSFT", name: "Microsoft", type: "stock" },
@@ -43,6 +44,8 @@ Add the module to the `modules` array in `config/config.js`:
 },
 ```
 
+Without a key, currencies show live rates and every stock shows "Needs an API key". Treat `config.js` as a secret once it holds a key: don't paste it into forum posts or issues.
+
 | Option | Default | What it does |
 | --- | --- | --- |
 | `layout` | `"rows"` | `"rows"`: one line per symbol. `"tiles"`: a grid of cards. `"featured"`: one symbol large with a 30-day chart, rotating through the list, the others in a compact list below. |
@@ -51,19 +54,39 @@ Add the module to the `modules` array in `config/config.js`:
 | `updateInterval` | `300000` | Milliseconds between price updates. |
 | `rotateInterval` | `15000` | Milliseconds each symbol stays in front in the featured layout. |
 | `showFooter` | `true` | Shows the market state and the time of the last update. |
-| `provider` | `"demo"` | Where prices come from. Only `"demo"` exists today. |
-| `demoState` | `"live"` | With the demo provider, the state to show: `"live"`, `"loading"`, `"closed"`, `"stale"`, `"offline"` or `"connection-lost"`. The symbol `UNKNOWN` shows how an unknown symbol looks. |
+| `tiingoKey` | none | **Secret.** Your own Tiingo API token, for stocks. |
+| `alphaVantageKey` | none | **Secret.** Your own Alpha Vantage API key, for stocks. |
+| `stockProvider` | automatic | `"tiingo"`, `"alphavantage"` or `"demo"`. Left out: Tiingo when `tiingoKey` is set, else Alpha Vantage when `alphaVantageKey` is set; with no key each stock shows "Needs an API key". |
+| `currencyProvider` | `"frankfurter"` | `"frankfurter"`: the European Central Bank's daily reference rates, no key. `"demo"`: made-up rates. |
+| `provider` | none | `"demo"`: made-up prices for everything, no network (the screenshots use it). Leave it out for real prices. |
+| `demoState` | `"live"` | With the demo, the state to show: `"live"`, `"loading"`, `"closed"`, `"stale"`, `"offline"` or `"connection-lost"`. The symbol `UNKNOWN` shows how an unknown symbol looks. |
 
 The options are also described in [`config.schema.json`](config.schema.json).
 
 ## Data sources and terms
 
-Version 1 will use only sources whose terms allow this use:
+MMM-Markets uses only sources whose terms allow this use (checked December 2026). The footer credits the source of what is shown ("Data: Tiingo", "Data: Alpha Vantage", "Rates: ECB"), as their terms ask.
 
-- **Currencies:** [Frankfurter](https://frankfurter.dev), which publishes the European Central Bank's reference rates. No key needed. The rates are daily reference rates, for information only.
-- **Stocks:** your own free API key from [Tiingo](https://www.tiingo.com) or [Alpha Vantage](https://www.alphavantage.co). The module will never ship a shared key.
+### Currencies: European Central Bank, through Frankfurter
 
-Prices may be delayed or end-of-day. Nothing this module shows is investment advice. MMM-Markets is not affiliated with any data provider.
+Exchange rates come from the [European Central Bank](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) through [Frankfurter](https://frankfurter.dev). No key is needed. These are **daily reference rates, for information only**: the ECB publishes them once per working day at about 16:00 Central European time, and they are not the rates at which you can trade. The change shown is against the previous published day. The module asks for a pair at most once an hour.
+
+### Stocks: your own Tiingo or Alpha Vantage key
+
+The module never ships a key. Get your own free one:
+
+- **Tiingo** (recommended): sign up at [tiingo.com](https://www.tiingo.com), then copy the token from your account's API page into `tiingoKey`. The free plan covers **US stocks**, allows 50 requests an hour and 1,000 a day, and is for personal use. Per stock, the module spends 6 requests an hour on the last price while the market is open (one every 10 minutes), about 1 a day while it is closed, plus 1 a day for the 30-day history. With the hourly limit of 50, that is **about 7 stocks**. Past it, stocks that have not loaded yet show "Rate limit reached" until the next hour, and stocks that have loaded keep their last price.
+- **Alpha Vantage**: claim a free key at [alphavantage.co/support](https://www.alphavantage.co/support/#api-key) and put it into `alphaVantageKey`. The free plan allows **25 requests a day** and gives **end-of-day** prices: the module spends one request per stock per day (closing price, previous close and history together), so keep the list under 25 stocks. The footer then says when the last price is from.
+
+The module's helper sends the key only to its source (Tiingo in a request header; Alpha Vantage requires it in the address) and never logs it. But MagicMirror² serves its whole config, keys included, to every browser that can open the mirror page. So don't make your mirror reachable from outside your own network. The keys are free: if one leaks, regenerate it in your Tiingo or Alpha Vantage account.
+
+### Market hours
+
+"Market open" and "Market closed · opens …" follow the US regular session, 09:30 to 16:00 New York time, Monday to Friday. There is **no holiday calendar**: on a market holiday the footer says "Market open" and the prices show as old.
+
+### Disclaimer
+
+Prices may be delayed, end-of-day or wrong. Nothing this module shows is investment advice. MMM-Markets is not affiliated with, or endorsed by, the European Central Bank, Frankfurter, Tiingo or Alpha Vantage.
 
 ## Development
 

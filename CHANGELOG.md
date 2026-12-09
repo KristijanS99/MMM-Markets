@@ -10,3 +10,25 @@ All notable changes to this project are documented in this file. The format foll
 - Three layouts (`rows`, `tiles`, `featured`) and two colour modes (`soft`, `mono`).
 - States for loading, a closed market, old prices, no connection and an unknown symbol.
 - A provider interface with a demo provider (made-up prices, no network).
+- Live exchange rates: the European Central Bank's daily reference rates through Frankfurter, no key needed, asked for at most once an hour.
+- Live stocks with your own key: Tiingo (`tiingoKey`) or Alpha Vantage (`alphaVantageKey`, one request per stock per day), chosen with `stockProvider` or by which key is set; a request budget per key keeps within each free plan.
+- `currencyProvider` and `stockProvider` options; `provider: "demo"` still shows made-up prices for everything.
+- A stock without a key shows "Needs an API key"; a refused key shows "Tiingo rejected the key" (or Alpha Vantage); a stock that hits the source's rate limit before its first price shows "Rate limit reached".
+- The footer credits the data shown ("Data: Tiingo", "Data: Alpha Vantage", "Rates: ECB") and reads "Reference rates · ECB" for currencies only.
+- Market hours of the US regular session, computed in New York time (no holiday calendar).
+- Every request ends after 10 seconds; no URL, header or key is ever logged or shown.
+
+### Changed
+
+- Real prices by default: currencies use the ECB's rates out of the box. The demo needs `provider: "demo"`.
+
+### Fixed
+
+- The footer no longer reads "Reference rates" when no symbol has a price.
+- After the close, a Tiingo price is dated at the close, not at Tiingo's later refresh, and no longer adds a second point for the same day to the chart.
+- A Tiingo refusal for too many requests uses up the hour: no more requests are sent until it ends. A rejected Tiingo key is not tried again for an hour, and a Tiingo error about the token counts as a rejected key.
+- Tiingo share classes such as `BRK.B` are asked for as Tiingo writes them (`brk-b`).
+- Alpha Vantage symbols are asked for one at a time, and only a notice about the daily limit stops requests for the rest of the day.
+- While the market is closed, a Tiingo price from after the close is kept until the market opens instead of being asked for every hour.
+- Daily reference rates show as old only after five days, so Easter does not mark them.
+- A missing key is logged once as a warning, not as an error; a rate limit is logged once per key, as a warning.
