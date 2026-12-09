@@ -7,7 +7,8 @@
  * (`function=TIME_SERIES_DAILY`, compact: the last 100 trading days) gives
  * the latest close, the close before it and the history at once, and is
  * kept until the next day (midnight UTC). A budget of 25 a day per key
- * stops the module before Alpha Vantage does.
+ * stops the module before Alpha Vantage does. Symbols are asked for one at
+ * a time.
  *
  * Alpha Vantage takes the key as a query parameter, so the URL is a secret:
  * it is never logged and never part of an error message (see `http.js`).
@@ -25,6 +26,8 @@ const DAY = 24 * 60 * 60 * 1000;
 const HISTORY_DAYS = 30;
 const TICKER = /^[A-Z0-9][A-Z0-9.-]{0,14}$/;
 const SERIES = "Time Series (Daily)";
+// A "Note" or "Information" about the daily limit, not about a burst.
+const DAILY_LIMIT = /per day|daily/i;
 
 /**
  * The free plan's budget.
@@ -66,9 +69,15 @@ function createAlphaVantageProvider ({ key, fetch = globalThis.fetch, now = Date
 			if (/api ?key/i.test(String(failure))) throw new KeyRejectedError(SOURCE);
 			throw new UnknownSymbolError(ticker);
 		}
-		if (body.Note || body.Information) {
-			budget.exhaust();
-			throw new RateLimitedError(`${SOURCE}: the requests for today are used up.`);
+		const notice = body.Note || body.Information;
+		if (notice) {
+			// Only a notice about the daily limit uses up the day; any other
+			// (requests too close together) refuses this request alone.
+			if (DAILY_LIMIT.test(String(notice))) {
+				budget.exhaust();
+				throw new RateLimitedError(`${SOURCE}: the requests for today are used up.`, SOURCE);
+			}
+			throw new RateLimitedError(`${SOURCE} refused: too many requests.`, SOURCE);
 		}
 		const series = body[SERIES];
 		if (!series || typeof series !== "object") throw unreadable(SOURCE);
@@ -80,9 +89,17 @@ function createAlphaVantageProvider ({ key, fetch = globalThis.fetch, now = Date
 		return points;
 	};
 
+	// One request at a time: Alpha Vantage refuses requests sent in a burst.
+	let queue = Promise.resolve();
+	const inTurn = (task) => {
+		const turn = queue.then(task);
+		queue = turn.catch(() => {});
+		return turn;
+	};
+
 	const daily = (symbol) => {
 		const ticker = tickerOf(symbol);
-		return memo.get(ticker, () => load(ticker), {
+		return memo.get(ticker, () => inTurn(() => load(ticker)), {
 			until: nextDay,
 			errorUntil: (error) => (error.code === "UNKNOWN_SYMBOL" ? nextDay() : 0)
 		}).then((points) => ({ ticker, points }));

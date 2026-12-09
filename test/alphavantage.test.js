@@ -66,8 +66,8 @@ test("\"Error Message\" is an unknown symbol, kept for the day", async () => {
 	assert.equal(fetch.calls.length, 1);
 });
 
-test("\"Note\" and \"Information\" are a rate limit that uses up the day", async () => {
-	for (const body of [{ Note: "Thank you for using Alpha Vantage! Our standard API call frequency is …" }, { Information: "We have detected your API key as … 25 requests per day." }]) {
+test("a \"Note\" or \"Information\" about the daily limit uses up the day", async () => {
+	for (const body of [{ Note: "Our standard API rate limit is 25 requests per day." }, { Information: "We have detected your API key as … 25 requests per day." }, { Information: "You have reached the daily limit." }]) {
 		const budget = alphaVantageBudget(() => now);
 		const fetch = av(body);
 		const p = provider(fetch, now, budget);
@@ -75,6 +75,47 @@ test("\"Note\" and \"Information\" are a rate limit that uses up the day", async
 		await assert.rejects(p.quote("MSFT", "stock"), { code: "RATE_LIMITED" });
 		assert.equal(fetch.calls.length, 1);
 	}
+});
+
+test("any other \"Note\" or \"Information\" is a rate limit that leaves the day's budget", async () => {
+	for (const body of [{ Note: "Thank you for using Alpha Vantage! Please consider spreading out your free API requests more sparingly (1 request per second)." }, { Information: "Please slow down." }]) {
+		const budget = alphaVantageBudget(() => now);
+		const fetch = av(body);
+		const p = provider(fetch, now, budget);
+		await assert.rejects(p.quote("IBM", "stock"), { code: "RATE_LIMITED" });
+		await assert.rejects(p.quote("MSFT", "stock"), { code: "RATE_LIMITED" });
+		assert.equal(fetch.calls.length, 2);
+		assert.equal(budget.remaining("day"), 23);
+	}
+});
+
+test("symbols are asked for one at a time", async () => {
+	let inFlight = 0;
+	let most = 0;
+	const fetch = async () => {
+		inFlight += 1;
+		most = Math.max(most, inFlight);
+		await new Promise((resolve) => setImmediate(resolve));
+		inFlight -= 1;
+		return { status: 200, ok: true, text: async () => JSON.stringify(series) };
+	};
+	const p = provider(fetch);
+	const quotes = await Promise.all(["IBM", "MSFT", "AAPL"].map((s) => p.quote(s, "stock")));
+	assert.equal(quotes.length, 3);
+	assert.equal(most, 1);
+});
+
+test("a failed request does not stop the next one", async () => {
+	let calls = 0;
+	const fetch = async () => {
+		calls += 1;
+		if (calls === 1) throw new TypeError("down");
+		return { status: 200, ok: true, text: async () => JSON.stringify(series) };
+	};
+	const p = provider(fetch);
+	const [a, b] = await Promise.allSettled([p.quote("IBM", "stock"), p.quote("MSFT", "stock")]);
+	assert.equal(a.status, "rejected");
+	assert.equal(b.status, "fulfilled");
 });
 
 test("the budget of 25 a day is kept and shared per key", async () => {
