@@ -75,10 +75,10 @@ Exchange rates come from the [European Central Bank](https://www.ecb.europa.eu/s
 
 The module never ships a key. Get your own free one:
 
-- **Tiingo** (recommended): sign up at [tiingo.com](https://www.tiingo.com), then copy the token from your account's API page into `tiingoKey`. The free plan covers **US stocks**, allows 50 requests an hour and 1,000 a day, and is for personal use. The module asks for a stock's last price at most every 10 minutes while the market is open (hourly while it is closed) and for its 30-day history a few times a day, so up to about 8 stocks fit in the hourly limit; past it, the last prices stay on screen until the next hour.
+- **Tiingo** (recommended): sign up at [tiingo.com](https://www.tiingo.com), then copy the token from your account's API page into `tiingoKey`. The free plan covers **US stocks**, allows 50 requests an hour and 1,000 a day, and is for personal use. Per stock, the module spends 6 requests an hour on the last price while the market is open (one every 10 minutes), about 1 a day while it is closed, plus 1 a day for the 30-day history. With the hourly limit of 50, that is **about 7 stocks**. Past it, stocks that have not loaded yet show "Rate limit reached" until the next hour, and stocks that have loaded keep their last price.
 - **Alpha Vantage**: claim a free key at [alphavantage.co/support](https://www.alphavantage.co/support/#api-key) and put it into `alphaVantageKey`. The free plan allows **25 requests a day** and gives **end-of-day** prices: the module spends one request per stock per day (closing price, previous close and history together), so keep the list under 25 stocks. The footer then says when the last price is from.
 
-The key stays on your mirror: the module passes it only to its own helper, which sends it to the source (Tiingo in a request header; Alpha Vantage requires it in the address) and never logs it.
+The module's helper sends the key only to its source (Tiingo in a request header; Alpha Vantage requires it in the address) and never logs it. But MagicMirror² serves its whole config, keys included, to every browser that can open the mirror page. So don't make your mirror reachable from outside your own network. The keys are free: if one leaks, regenerate it in your Tiingo or Alpha Vantage account.
 
 ### Market hours
 
