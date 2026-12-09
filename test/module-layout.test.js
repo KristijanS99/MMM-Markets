@@ -145,3 +145,28 @@ test("narrow regions: the rows' chart column shrinks, labels are cut short, the 
 	assert.match(rule(".mmm-markets.mkt-featured .mkt-rest"), /repeat\(auto-fill, minmax\(8rem, 1fr\)\)/);
 	assert.match(rule(".mmm-markets .mkt-foot"), /flex-wrap: wrap/);
 });
+
+test("a change says its direction in words for assistive tech, and shows only the arrow", () => {
+	const time = Date.now();
+	const list = [{ symbol: "AAPL", type: "stock" }, { symbol: "NVDA", type: "stock" }, { symbol: "MSFT", type: "stock" }];
+	const quote = (symbol, changePercent) => ({ symbol, type: "stock", price: 100, changePercent, time, marketOpen: true, source: "tiingo" });
+	const items = [
+		{ ...list[0], status: "ok", quote: quote("AAPL", 1.8), history: [] },
+		{ ...list[1], status: "ok", quote: quote("NVDA", -2.4), history: [] },
+		{ ...list[2], status: "ok", quote: quote("MSFT", 0), history: [] }
+	];
+	for (const layout of ["rows", "tiles", "featured"]) {
+		const m = answered({ layout, symbols: list }, items);
+		m.translate = translate;
+		const changes = walk(m.getDom()).filter((n) => /(^| )mkt-chg( |$)/.test(n.className));
+		const spoken = changes.map((n) => textOf(n));
+		assert.ok(spoken.some((t) => t === "up +1.8%"), `${layout}: ${spoken}`);
+		if (layout !== "featured") assert.ok(spoken.some((t) => t === "down −2.4%"), `${layout}: ${spoken}`);
+		assert.ok(spoken.some((t) => t === "0.0%"), `${layout}: ${spoken}`);
+		for (const n of changes) {
+			for (const word of n.children.filter((c) => c.className === "mkt-sr")) assert.ok(["up", "down"].includes(word.textContent));
+		}
+	}
+	const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "css", "MMM-Markets.css"), "utf8");
+	assert.match(css, /\.mmm-markets \.mkt-sr \{[^}]*clip-path: inset\(50%\)/);
+});

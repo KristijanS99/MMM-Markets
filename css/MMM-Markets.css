@@ -33,8 +33,9 @@
 .mmm-markets .mkt-spark path.mkt-area { fill: currentcolor; opacity: 0.1; stroke: none; }
 .mmm-markets.mkt-mono .mkt-down .mkt-spark path.mkt-line { stroke-dasharray: 3 3; }
 
-.mmm-markets .mkt-chg::before { content: "▲ "; font-size: 0.6em; vertical-align: 0.15em; }
-.mmm-markets .mkt-chg.mkt-down::before { content: "▼ "; }
+/* The arrow is decoration: screen readers get the hidden word instead (.mkt-sr). */
+.mmm-markets .mkt-chg::before { content: "▲ "; content: "▲ " / ""; font-size: 0.6em; vertical-align: 0.15em; }
+.mmm-markets .mkt-chg.mkt-down::before { content: "▼ "; content: "▼ " / ""; }
 .mmm-markets .mkt-chg.mkt-flat::before,
 .mmm-markets .mkt-chg:empty::before { content: ""; }
 
@@ -93,6 +94,19 @@
 .mmm-markets.mkt-featured .mkt-dots { display: flex; gap: 0.3rem; justify-content: center; margin-top: 0.6rem; }
 .mmm-markets.mkt-featured .mkt-dots i { width: 0.28rem; height: 0.28rem; border-radius: 50%; background: var(--mkt-line); }
 .mmm-markets.mkt-featured .mkt-dots i.mkt-on { background: var(--mkt-text); }
+
+/* Visually hidden, still read by screen readers. */
+.mmm-markets .mkt-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
 
 /* States */
 .mmm-markets .mkt-skel { height: 0.9rem; border-radius: 0.2rem; background: var(--mkt-skeleton); }

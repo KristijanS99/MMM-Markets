@@ -17,6 +17,7 @@ All notable changes to this project are documented in this file. The format foll
 - The footer credits the data shown ("Data: Tiingo", "Data: Alpha Vantage", "Rates: ECB") and reads "Reference rates · ECB" for currencies only.
 - Market hours of the US regular session, computed in New York time (no holiday calendar).
 - Every request ends after 10 seconds; no URL, header or key is ever logged or shown.
+- Screen readers hear a change's direction as a word ("up", "down", translatable) instead of the arrow, which stays as it was on screen.
 - Integration tests against the real sources (`node --run test:integration`), reading keys from the environment or a gitignored `.env`; they run weekly and on demand on GitHub, never for pull requests.
 
 ### Changed

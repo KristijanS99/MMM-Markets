@@ -220,9 +220,26 @@ Module.register("MMM-Markets", {
 		return `mkt-${MarketsCore.direction(pct)}`;
 	},
 
+	/**
+	 * A change in percent. The arrow is drawn by the CSS; the direction is
+	 * also there as a visually hidden word, for screen readers.
+	 * @param {object} v The view.
+	 * @param {string} [className] An extra class.
+	 * @returns {HTMLElement} The element.
+	 */
 	change (v, className) {
 		const pct = v.quote ? v.quote.changePercent : null;
-		return this.el("div", `mkt-chg ${this.dirClass(pct)}${className ? ` ${className}` : ""}`, MarketsCore.formatPercent(pct));
+		const dir = MarketsCore.direction(pct);
+		const node = this.el("div", `mkt-chg mkt-${dir}${className ? ` ${className}` : ""}`);
+		const text = MarketsCore.formatPercent(pct);
+		if (dir === "up" || dir === "down") {
+			// The space keeps the word apart from the number for screen
+			// readers; on screen it collapses into the arrow's.
+			node.append(this.el("span", "mkt-sr", this.translate(dir === "up" ? "UP" : "DOWN")), document.createTextNode(` ${text}`));
+		} else {
+			node.textContent = text;
+		}
+		return node;
 	},
 
 	problemText (v) {
