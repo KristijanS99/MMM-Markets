@@ -182,3 +182,26 @@ test("a 429 uses up the hour and later updates send nothing until the next hour"
 	await p.quote("AAPL", "stock");
 	assert.equal(fetch.calls.length, 2);
 });
+
+test("a body whose detail is about the token is a rejected key, at 200 or 4xx", async () => {
+	for (const [status, detail] of [[200, "Invalid token."], [400, "Please supply a valid API key."], [400, "Authentication credentials were not provided."]]) {
+		const fetch = fakeFetch(() => ({ status, body: { detail } }));
+		await assert.rejects(provider(fetch).quote("AAPL", "stock"), { code: "KEY_REJECTED", source: "Tiingo", message: "Tiingo rejected the key." });
+	}
+});
+
+test("a rejected key is kept for an hour for every symbol, not asked again each update", async () => {
+	let t = open;
+	const fetch = tiingo({ status: 401 });
+	const p = createTiingoProvider({ key: KEY, fetch, now: () => t });
+	await assert.rejects(p.quote("AAPL", "stock"), { code: "KEY_REJECTED" });
+	assert.equal(fetch.calls.length, 1);
+	t += 30 * minute;
+	await assert.rejects(p.quote("AAPL", "stock"), { code: "KEY_REJECTED", source: "Tiingo" });
+	await assert.rejects(p.quote("MSFT", "stock"), { code: "KEY_REJECTED" });
+	await assert.rejects(p.history("MSFT", "stock"), { code: "KEY_REJECTED" });
+	assert.equal(fetch.calls.length, 1);
+	t += 30 * minute;
+	await assert.rejects(p.quote("MSFT", "stock"), { code: "KEY_REJECTED" });
+	assert.equal(fetch.calls.length, 2);
+});

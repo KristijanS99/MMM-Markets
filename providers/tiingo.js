@@ -28,6 +28,8 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const HISTORY_DAYS = 30;
 const TICKER = /^[A-Z0-9][A-Z0-9.-]{0,14}$/;
+// A refusal's "detail" that is about the key, not the ticker.
+const KEY_DETAIL = /token|api key|auth/i;
 
 const finite = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null);
 
@@ -63,21 +65,31 @@ function createTiingoProvider ({ key, fetch = globalThis.fetch, now = Date.now, 
 		return ticker;
 	};
 
+	// A rejected key is not tried again for an hour: every symbol would
+	// otherwise spend a request on it at every update.
+	let rejectedUntil = 0;
+	const rejected = () => {
+		rejectedUntil = now() + HOUR;
+		return new KeyRejectedError(SOURCE);
+	};
+
 	const request = async (path, ticker) => {
+		if (now() < rejectedUntil) throw new KeyRejectedError(SOURCE);
 		budget.take();
 		const answer = await getJson(`${API}${path}`, { source: SOURCE, fetch, headers });
-		if (answer.status === 401 || answer.status === 403) throw new KeyRejectedError(SOURCE);
+		if (answer.status === 401 || answer.status === 403) throw rejected();
 		if (answer.status === 429) {
 			// Tiingo refuses for the rest of the hour: nothing more is sent until then.
 			budget.exhaust("hour");
 			throw errorForStatus(429, SOURCE);
 		}
+		// Tiingo explains some refusals in a body like {"detail": "…"}.
+		const detail = answer.body && !Array.isArray(answer.body) && typeof answer.body.detail === "string" ? answer.body.detail : "";
+		if ((answer.ok || (answer.status >= 400 && answer.status < 500)) && KEY_DETAIL.test(detail)) throw rejected();
 		if (answer.status === 404) throw new UnknownSymbolError(ticker);
 		if (!answer.ok) throw errorForStatus(answer.status, SOURCE);
 		if (!answer.json) throw unreadable(SOURCE);
 		if (!Array.isArray(answer.body)) {
-			// Tiingo explains some refusals in a body like {"detail": "…"}.
-			const detail = answer.body && typeof answer.body.detail === "string" ? answer.body.detail : "";
 			if (/not found/i.test(detail)) throw new UnknownSymbolError(ticker);
 			throw unreadable(SOURCE);
 		}
