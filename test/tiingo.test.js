@@ -140,3 +140,23 @@ test("the budget of 50 requests an hour is kept and shared", async () => {
 	await a.quote("C", "stock");
 	assert.equal(fetch.calls.length, 51);
 });
+
+test("after the close the quote time is the close, not Tiingo's later refresh", async () => {
+	const { footerParts, endHistoryAtQuote } = require("../lib/markets-core.js");
+	// Tuesday 8 December 2026, 22:00 in New York (Wednesday in UTC).
+	const evening = Date.UTC(2026, 11, 9, 3);
+	const row = { ...iexRow, timestamp: "2026-12-09T02:30:00+00:00", tngoLast: 211 };
+	const p = provider(tiingo({ iex: [row] }), evening);
+	const q = await p.quote("AAPL", "stock");
+	const close = Date.UTC(2026, 11, 8, 21);
+	assert.equal(q.time, close);
+	assert.deepEqual(footerParts([q]).time, { key: "LAST_PRICE", when: close });
+	const h = endHistoryAtQuote(await p.history("AAPL", "stock"), q);
+	assert.equal(h.length, 3);
+	assert.deepEqual(h.at(-1), { t: close, v: 211 });
+});
+
+test("while open the quote time is Tiingo's timestamp", async () => {
+	const q = await provider(tiingo(), open).quote("AAPL", "stock");
+	assert.equal(q.time, Date.parse(iexRow.timestamp));
+});

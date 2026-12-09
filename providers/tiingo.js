@@ -19,7 +19,7 @@ const { UnknownSymbolError, KeyRejectedError } = require("./errors.js");
 const { getJson, errorForStatus, unreadable } = require("./http.js");
 const { createMemo } = require("./memo.js");
 const { createBudget } = require("./budget.js");
-const { closeOn, isMarketOpen, marketState, nextOpen } = require("../lib/exchange-hours.js");
+const { closeOn, isMarketOpen, lastClose, marketState, nextOpen } = require("../lib/exchange-hours.js");
 
 const SOURCE = "Tiingo";
 const API = "https://api.tiingo.com";
@@ -91,6 +91,20 @@ function createTiingoProvider ({ key, fetch = globalThis.fetch, now = Date.now, 
 		errorUntil: keepUnknown
 	});
 
+	/**
+	 * When a quote is from. Tiingo's timestamp is its last refresh, which
+	 * after the close can be hours later (and on the next UTC day): while the
+	 * market is closed the price is the last close's, so it is dated no
+	 * later than that close.
+	 * @param {{timestamp?: string}} row Tiingo's IEX row.
+	 * @returns {number} Epoch milliseconds.
+	 */
+	const quoteTime = (row) => {
+		const parsed = Date.parse(row.timestamp);
+		const stamp = Number.isFinite(parsed) ? parsed : now();
+		return isMarketOpen(now()) ? stamp : Math.min(stamp, lastClose(now()));
+	};
+
 	const make = (ticker, price, previousClose, time, extra) => {
 		const change = price - previousClose;
 		return {
@@ -116,8 +130,7 @@ function createTiingoProvider ({ key, fetch = globalThis.fetch, now = Date.now, 
 			const price = row && (finite(row.tngoLast) ?? finite(row.last));
 			const previous = row && finite(row.prevClose);
 			if (price !== null && previous !== null) {
-				const stamp = Date.parse(row.timestamp);
-				return make(ticker, price, previous, Number.isFinite(stamp) ? stamp : now());
+				return make(ticker, price, previous, quoteTime(row));
 			}
 			// No last price: the latest daily close, against the one before it.
 			const points = await daily(ticker);
