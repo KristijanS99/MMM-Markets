@@ -108,3 +108,8 @@ test("no error message ever holds the URL or the key", async () => {
 		});
 	}
 });
+
+test("an \"Error Message\" about the key is a rejected key", async () => {
+	const fetch = av({ "Error Message": "the parameter apikey is invalid or missing. Please claim your free API key on (https://www.alphavantage.co/support/#api-key)." });
+	await assert.rejects(provider(fetch).quote("IBM", "stock"), { code: "KEY_REJECTED", source: "Alpha Vantage", message: "Alpha Vantage rejected the key." });
+});

@@ -13,7 +13,7 @@
  * it is never logged and never part of an error message (see `http.js`).
  */
 
-const { UnknownSymbolError, RateLimitedError } = require("./errors.js");
+const { UnknownSymbolError, RateLimitedError, KeyRejectedError } = require("./errors.js");
 const { getJson, errorForStatus, unreadable } = require("./http.js");
 const { createMemo } = require("./memo.js");
 const { createBudget } = require("./budget.js");
@@ -59,7 +59,13 @@ function createAlphaVantageProvider ({ key, fetch = globalThis.fetch, now = Date
 		const body = answer.body;
 		// Errors come as 200 with one of these keys. Their text is not passed
 		// on: it is Alpha Vantage's, and the module has its own words.
-		if (body["Error Message"]) throw new UnknownSymbolError(ticker);
+		const failure = body["Error Message"];
+		if (failure) {
+			// A bad key is reported the same way as a bad symbol; only the
+			// text tells them apart.
+			if (/api ?key/i.test(String(failure))) throw new KeyRejectedError(SOURCE);
+			throw new UnknownSymbolError(ticker);
+		}
 		if (body.Note || body.Information) {
 			budget.exhaust();
 			throw new RateLimitedError(`${SOURCE}: the requests for today are used up.`);
