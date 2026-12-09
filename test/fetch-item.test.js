@@ -63,3 +63,27 @@ test("an unexpected error carries its message", async () => {
 	const item = await run(stub({ quote: async () => { throw new Error("boom"); } }));
 	assert.equal(item.message, "boom");
 });
+
+test("a failed history does not discard a good quote", async () => {
+	const item = await run(stub({ history: async () => { throw new NetworkError("down"); } }));
+	assert.equal(item.status, "ok");
+	assert.equal(item.quote, quote);
+	assert.deepEqual(item.history, []);
+});
+
+test("a failed quote with a good history gives the quote's status", async () => {
+	const item = await run(stub({ quote: async () => { throw new RateLimitedError("slow"); } }));
+	assert.equal(item.status, "limited");
+});
+
+test("the history ends at the quote", async () => {
+	const item = await run(stub());
+	assert.deepEqual(item.history.at(-1), { t: quote.time, v: quote.price });
+	assert.equal(item.history.length, 2);
+});
+
+test("the cached history is not changed by ending it at the quote", async () => {
+	const histories = createHistoryCache();
+	await run(stub(), histories);
+	assert.deepEqual(histories.get("stub:stock:AAPL"), history);
+});

@@ -50,3 +50,12 @@ test("a failed load is not cached", async () => {
 	await assert.rejects(cache.getOrLoad("k", async () => { throw new Error("down"); }), /down/);
 	assert.equal(await cache.getOrLoad("k", async () => "ok"), "ok");
 });
+
+test("when a reload fails the expired history is still given", async () => {
+	const clock = fakeClock();
+	const cache = createHistoryCache({ ttlMs: hour, now: clock.now });
+	await cache.getOrLoad("k", async () => "old");
+	clock.advance(2 * hour);
+	assert.equal(await cache.getOrLoad("k", async () => { throw new Error("down"); }), "old");
+	assert.equal(await cache.getOrLoad("k", async () => "new"), "new");
+});
