@@ -188,7 +188,7 @@ Module.register("MMM-Markets", {
 	spark (values, width, height) {
 		const path = MarketsCore.sparkline(values, width, height);
 		const svg = document.createElementNS(SVG_NS, "svg");
-		svg.setAttribute("class", "spark");
+		svg.setAttribute("class", "mkt-spark");
 		svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
 		svg.setAttribute("width", "100%");
 		svg.setAttribute("height", String(height));
@@ -196,10 +196,10 @@ Module.register("MMM-Markets", {
 		svg.setAttribute("aria-hidden", "true");
 		if (path) {
 			const area = document.createElementNS(SVG_NS, "path");
-			area.setAttribute("class", "a");
+			area.setAttribute("class", "mkt-area");
 			area.setAttribute("d", path.area);
 			const line = document.createElementNS(SVG_NS, "path");
-			line.setAttribute("class", "l");
+			line.setAttribute("class", "mkt-line");
 			line.setAttribute("d", path.line);
 			line.setAttribute("vector-effect", "non-scaling-stroke");
 			svg.append(area, line);
@@ -211,9 +211,18 @@ Module.register("MMM-Markets", {
 		return MarketsCore.formatPrice(v.quote ? v.quote.price : null, { ...this.formatOptions(), type: v.type });
 	},
 
+	/**
+	 * The class for a change's direction: mkt-up, mkt-down or mkt-flat.
+	 * @param {number|null} pct The change in percent.
+	 * @returns {string} The class.
+	 */
+	dirClass (pct) {
+		return `mkt-${MarketsCore.direction(pct)}`;
+	},
+
 	change (v, className) {
 		const pct = v.quote ? v.quote.changePercent : null;
-		return this.el("div", `chg ${MarketsCore.direction(pct)}${className ? ` ${className}` : ""}`, MarketsCore.formatPercent(pct));
+		return this.el("div", `mkt-chg ${this.dirClass(pct)}${className ? ` ${className}` : ""}`, MarketsCore.formatPercent(pct));
 	},
 
 	problemText (v) {
@@ -227,23 +236,23 @@ Module.register("MMM-Markets", {
 	// ---- Layouts ------------------------------------------------------------
 
 	getDom () {
-		const root = this.el("div", `mmm-markets ${this.config.colors === "mono" ? "mono" : "soft"}`);
+		const root = this.el("div", `mmm-markets ${this.config.colors === "mono" ? "mkt-mono" : "mkt-soft"}`);
 		let layout = ["rows", "tiles", "featured"].includes(this.config.layout) ? this.config.layout : "rows";
 		// With nothing to feature, the symbols are shown as rows, styled as such.
 		if (layout === "featured" && this.loaded && this.featuredItems().length === 0) layout = "rows";
-		root.classList.add(layout);
+		root.classList.add(`mkt-${layout}`);
 
 		if (this.configError) {
-			root.append(this.el("div", "msg", this.configError));
+			root.append(this.el("div", "mkt-msg", this.configError));
 			return root;
 		}
 		if (this.symbols.length === 0) {
-			root.append(this.el("div", "msg", this.translate("NO_SYMBOLS")));
+			root.append(this.el("div", "mkt-msg", this.translate("NO_SYMBOLS")));
 			return root;
 		}
 		if (!this.loaded) {
 			if (this.networkError) {
-				root.append(this.el("div", "msg", this.retryText()));
+				root.append(this.el("div", "mkt-msg", this.retryText()));
 			} else {
 				root.append(this.skeleton());
 			}
@@ -269,56 +278,54 @@ Module.register("MMM-Markets", {
 		const frag = document.createDocumentFragment();
 		const count = Math.min(Math.max(this.symbols.length, 1), 3);
 		for (let i = 0; i < count; i++) {
-			const row = this.el("div", "row skel-row");
-			const first = this.el("div", "skel");
+			const row = this.el("div", "mkt-row mkt-skel-row");
+			const first = this.el("div", "mkt-skel");
 			first.style.width = "60%";
-			row.append(first, this.el("div", "skel"), this.el("div", "skel"), this.el("div", "skel"));
+			row.append(first, this.el("div", "mkt-skel"), this.el("div", "mkt-skel"), this.el("div", "mkt-skel"));
 			frag.append(row);
 		}
-		const wrap = this.el("div", "rows-skeleton");
+		const wrap = this.el("div", "mkt-skeleton");
 		wrap.append(frag);
 		return wrap;
 	},
 
 	row (v) {
-		const row = this.el("div", "row");
-		const label = this.el("div", "label");
+		const row = this.el("div", "mkt-row");
+		const label = this.el("div", "mkt-label");
 		const ok = v.status === "ok";
-		label.append(this.el("div", `sym bright${ok ? "" : " missing"}`, v.symbol));
+		label.append(this.el("div", `mkt-sym bright${ok ? "" : " mkt-missing"}`, v.symbol));
 		const name = ok ? v.name : this.problemText(v);
-		if (name) label.append(this.el("div", "name dimmed", name));
+		if (name) label.append(this.el("div", "mkt-name dimmed", name));
 		row.append(label);
 
 		if (!ok) {
-			row.classList.add("problem");
-			row.append(this.el("div", "spark-cell"), this.el("div", "price light missing", "–"), this.el("div", "chg"));
+			row.classList.add("mkt-problem");
+			row.append(this.el("div", "mkt-spark-cell"), this.el("div", "mkt-price light mkt-missing", "–"), this.el("div", "mkt-chg"));
 			return row;
 		}
-		if (v.stale) row.classList.add("stale");
-		const dir = MarketsCore.direction(v.quote.changePercent);
-		const cell = this.el("div", `spark-cell ${dir}`);
+		if (v.stale) row.classList.add("mkt-stale");
+		const cell = this.el("div", `mkt-spark-cell ${this.dirClass(v.quote.changePercent)}`);
 		cell.append(this.spark(v.history, 100, 26));
-		row.append(cell, this.el("div", "price bright light", this.price(v)), this.change(v));
+		row.append(cell, this.el("div", "mkt-price bright light", this.price(v)), this.change(v));
 		return row;
 	},
 
 	tiles (views) {
-		const grid = this.el("div", "grid");
+		const grid = this.el("div", "mkt-grid");
 		for (const v of views) {
 			const ok = v.status === "ok";
-			const tile = this.el("div", "tile");
-			tile.append(this.el("div", `sym${ok ? "" : " missing"}`, v.symbol));
+			const tile = this.el("div", "mkt-tile");
+			tile.append(this.el("div", `mkt-sym${ok ? "" : " mkt-missing"}`, v.symbol));
 			if (!ok) {
-				tile.classList.add("problem");
-				tile.append(this.el("div", "price light missing", "–"), this.el("div", "name dimmed", this.problemText(v)));
+				tile.classList.add("mkt-problem");
+				tile.append(this.el("div", "mkt-price light mkt-missing", "–"), this.el("div", "mkt-name dimmed", this.problemText(v)));
 				grid.append(tile);
 				continue;
 			}
-			if (v.stale) tile.classList.add("stale");
-			const dir = MarketsCore.direction(v.quote.changePercent);
-			const cell = this.el("div", `spark-cell ${dir}`);
+			if (v.stale) tile.classList.add("mkt-stale");
+			const cell = this.el("div", `mkt-spark-cell ${this.dirClass(v.quote.changePercent)}`);
 			cell.append(this.spark(v.history, 100, 30));
-			tile.append(this.el("div", "price bright light", this.price(v)), this.change(v), cell);
+			tile.append(this.el("div", "mkt-price bright light", this.price(v)), this.change(v), cell);
 			grid.append(tile);
 		}
 		return grid;
@@ -332,29 +339,29 @@ Module.register("MMM-Markets", {
 		const main = ok[index];
 		const opts = this.formatOptions();
 
-		const top = this.el("div", `top${main.stale ? " stale" : ""}`);
+		const top = this.el("div", `mkt-top${main.stale ? " mkt-stale" : ""}`);
 		const left = this.el("div");
-		left.append(this.el("div", "sym bright", main.symbol));
+		left.append(this.el("div", "mkt-sym bright", main.symbol));
 		const days = MarketsCore.spanDays(main.fullHistory);
 		const period = days > 0 ? this.translate("DAYS", { days }) : "";
-		left.append(this.el("div", "name dimmed", [main.name, period].filter(Boolean).join(" · ")));
+		left.append(this.el("div", "mkt-name dimmed", [main.name, period].filter(Boolean).join(" · ")));
 		const right = this.el("div");
-		right.append(this.el("div", "price bright light", this.price(main)), this.change(main));
+		right.append(this.el("div", "mkt-price bright light", this.price(main)), this.change(main));
 		top.append(left, right);
 
-		const big = this.el("div", `big ${MarketsCore.direction(main.quote.changePercent)}`);
+		const big = this.el("div", `mkt-big ${this.dirClass(main.quote.changePercent)}`);
 		big.append(this.spark(main.history, 300, 84));
 
-		const axis = this.el("div", "axis");
+		const axis = this.el("div", "mkt-axis");
 		for (const label of MarketsCore.axisLabels(main.fullHistory, opts)) axis.append(this.el("span", null, label));
 
 		// The others, starting after the featured one.
 		const others = views.filter((v) => v !== main);
 		const start = others.indexOf(ok[(index + 1) % ok.length]);
 		const ordered = start > 0 ? [...others.slice(start), ...others.slice(0, start)] : others;
-		const rest = this.el("div", "rest");
+		const rest = this.el("div", "mkt-rest");
 		for (const v of ordered.slice(0, 4)) {
-			const line = this.el("div", v.status === "ok" ? (v.stale ? "stale" : "") : "problem");
+			const line = this.el("div", v.status === "ok" ? (v.stale ? "mkt-stale" : "") : "mkt-problem");
 			line.append(this.el("b", null, v.symbol));
 			const value = this.el("span");
 			value.append(document.createTextNode(`${this.price(v)} `));
@@ -366,8 +373,8 @@ Module.register("MMM-Markets", {
 		const parts = [top, big, axis];
 		if (ordered.length > 0) parts.push(rest);
 		if (ok.length > 1) {
-			const dots = this.el("div", "dots");
-			ok.forEach((_, i) => dots.append(this.el("i", i === index ? "on" : "")));
+			const dots = this.el("div", "mkt-dots");
+			ok.forEach((_, i) => dots.append(this.el("i", i === index ? "mkt-on" : "")));
 			parts.push(dots);
 		}
 		return parts;
@@ -375,7 +382,7 @@ Module.register("MMM-Markets", {
 
 	footer (views) {
 		const opts = this.formatOptions();
-		const foot = this.el("div", "foot");
+		const foot = this.el("div", "mkt-foot");
 		const quotes = views.filter((v) => v.quote).map((v) => v.quote);
 		const parts = MarketsCore.footerParts(quotes, { networkError: this.networkError, demo: this.config.provider === "demo" });
 

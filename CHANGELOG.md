@@ -23,6 +23,7 @@ All notable changes to this project are documented in this file. The format foll
 
 - Real prices by default: currencies use the ECB's rates out of the box. The demo needs `provider: "demo"`.
 - Tiingo's last prices of all stocks come in one request per update instead of one per stock, so the free plan's 50 requests an hour cover about 40 stocks instead of about 7.
+- Every CSS class the module creates starts with `mkt-` (`mkt-row`, `mkt-tile`, `mkt-up`, …; the root keeps `mmm-markets`, with `mkt-rows`, `mkt-tiles` or `mkt-featured` and `mkt-soft` or `mkt-mono`), so another module's styles for common words like `.row` cannot reach it. A `custom.css` written for the old names needs the prefix.
 
 ### Fixed
 
