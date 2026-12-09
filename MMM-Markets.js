@@ -213,7 +213,9 @@ Module.register("MMM-Markets", {
 
 	getDom () {
 		const root = this.el("div", `mmm-markets ${this.config.colors === "mono" ? "mono" : "soft"}`);
-		const layout = ["rows", "tiles", "featured"].includes(this.config.layout) ? this.config.layout : "rows";
+		let layout = ["rows", "tiles", "featured"].includes(this.config.layout) ? this.config.layout : "rows";
+		// With nothing to feature, the symbols are shown as rows, styled as such.
+		if (layout === "featured" && this.loaded && this.featuredItems().length === 0) layout = "rows";
 		root.classList.add(layout);
 
 		if (this.configError) {
@@ -309,6 +311,7 @@ Module.register("MMM-Markets", {
 
 	featuredLayout (views) {
 		const ok = views.filter((v) => v.status === "ok");
+		// getDom shows rows instead when nothing is ok; this is only a guard.
 		if (ok.length === 0) return views.map((v) => this.row(v));
 		const index = this.featured % ok.length;
 		const main = ok[index];
