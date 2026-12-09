@@ -19,5 +19,7 @@
 	"RATES": "Rates: {sources}",
 	"NEEDS_KEY": "Needs an API key",
 	"KEY_REJECTED": "{source} rejected the key",
-	"RATE_LIMITED": "Rate limit reached"
+	"RATE_LIMITED": "Rate limit reached",
+	"UP": "up",
+	"DOWN": "down"
 }

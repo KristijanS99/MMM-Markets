@@ -75,7 +75,7 @@ Exchange rates come from the [European Central Bank](https://www.ecb.europa.eu/s
 
 The module never ships a key. Get your own free one:
 
-- **Tiingo** (recommended): sign up at [tiingo.com](https://www.tiingo.com), then copy the token from your account's API page into `tiingoKey`. The free plan covers **US stocks**, allows 50 requests an hour and 1,000 a day, and is for personal use. Per stock, the module spends 6 requests an hour on the last price while the market is open (one every 10 minutes), about 1 a day while it is closed, plus 1 a day for the 30-day history. With the hourly limit of 50, that is **about 7 stocks**. Past it, stocks that have not loaded yet show "Rate limit reached" until the next hour, and stocks that have loaded keep their last price.
+- **Tiingo** (recommended): sign up at [tiingo.com](https://www.tiingo.com), then copy the token from your account's API page into `tiingoKey`. The free plan covers **US stocks**, allows 50 requests an hour and 1,000 a day, and is for personal use. The last prices of all your stocks come in **one request**, at most every 10 minutes while the market is open (6 an hour) and about once a day while it is closed; each stock then costs 1 request a day for its 30-day history (a stock Tiingo has no last price for costs 1 more every 6 hours). In the first hour, when every history loads at once, the hourly limit of 50 leaves room for **about 40 stocks**. Past it, stocks that have not loaded yet show "Rate limit reached" until the next hour, and stocks that have loaded keep their last price. These numbers are for one module instance: a second instance with the same key sends its own request for last prices, and every history loads again after MagicMirror² restarts.
 - **Alpha Vantage**: claim a free key at [alphavantage.co/support](https://www.alphavantage.co/support/#api-key) and put it into `alphaVantageKey`. The free plan allows **25 requests a day** and gives **end-of-day** prices: the module spends one request per stock per day (closing price, previous close and history together), so keep the list under 25 stocks. The footer then says when the last price is from.
 
 The module's helper sends the key only to its source (Tiingo in a request header; Alpha Vantage requires it in the address) and never logs it. But MagicMirror² serves its whole config, keys included, to every browser that can open the mirror page. So don't make your mirror reachable from outside your own network. The keys are free: if one leaks, regenerate it in your Tiingo or Alpha Vantage account.
@@ -93,8 +93,13 @@ Prices may be delayed, end-of-day or wrong. Nothing this module shows is investm
 ```bash
 npm ci
 node --run lint
-node --run test
+node --run test              # unit tests: no network, no keys
+node --run test:integration  # integration tests: the real price sources
 ```
+
+The unit tests (`test/`) never touch the network. The integration tests (`test-integration/`) ask the real sources and check the answers' shape and sanity, not exact prices. **They spend real API requests:** up to 12 of your Tiingo key's 50 an hour and one of Alpha Vantage's 25 a day (Frankfurter needs no key). They read `TIINGO_KEY` and `ALPHAVANTAGE_KEY` from the environment, or from a `.env` file in the repository root: copy [`.env.example`](.env.example) to `.env` (it is gitignored) and fill in your own keys. A source whose key is missing is skipped; Frankfurter always runs.
+
+On GitHub, the integration tests run weekly and on demand (the `Integration` workflow), with the keys as repository secrets; they never run for pull requests.
 
 ## License
 

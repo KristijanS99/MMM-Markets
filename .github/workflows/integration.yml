@@ -1,0 +1,26 @@
+name: Integration
+
+# Real price sources with the repository's keys. Never on pull_request, so
+# that forks and Dependabot cannot reach the secrets.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node --run test:integration
+        env:
+          TIINGO_KEY: ${{ secrets.TIINGO_API_KEY }}
+          ALPHAVANTAGE_KEY: ${{ secrets.ALPHAVANTAGE_KEY }}
