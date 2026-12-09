@@ -53,14 +53,34 @@
 			"type": "boolean",
 			"default": true
 		},
-		"provider": {
-			"description": "Where prices come from. Only \"demo\" (made-up prices, no network) exists today.",
+		"stockProvider": {
+			"description": "Where stock prices come from. Leave it out to use Tiingo when tiingoKey is set, else Alpha Vantage when alphaVantageKey is set; without a key every stock shows \"Needs an API key\". \"demo\" shows made-up prices.",
 			"type": "string",
-			"enum": ["demo"],
-			"default": "demo"
+			"enum": ["tiingo", "alphavantage", "demo"]
+		},
+		"currencyProvider": {
+			"description": "Where exchange rates come from: \"frankfurter\" (the European Central Bank's daily reference rates, no key) or \"demo\" (made-up rates).",
+			"type": "string",
+			"enum": ["frankfurter", "demo"],
+			"default": "frankfurter"
+		},
+		"tiingoKey": {
+			"description": "Secret. Your own Tiingo API token, for stocks. Keep it out of anything you share.",
+			"type": "string",
+			"writeOnly": true
+		},
+		"alphaVantageKey": {
+			"description": "Secret. Your own Alpha Vantage API key, for stocks (25 requests a day on the free plan). Keep it out of anything you share.",
+			"type": "string",
+			"writeOnly": true
+		},
+		"provider": {
+			"description": "\"demo\" shows made-up prices for everything, with no network (used for the screenshots). Leave it out for real prices.",
+			"type": "string",
+			"enum": ["demo"]
 		},
 		"demoState": {
-			"description": "With the demo provider, the state to show.",
+			"description": "With the demo, the state to show.",
 			"type": "string",
 			"enum": ["live", "loading", "closed", "stale", "offline", "connection-lost"],
 			"default": "live"
