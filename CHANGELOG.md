@@ -17,10 +17,12 @@ All notable changes to this project are documented in this file. The format foll
 - The footer credits the data shown ("Data: Tiingo", "Data: Alpha Vantage", "Rates: ECB") and reads "Reference rates · ECB" for currencies only.
 - Market hours of the US regular session, computed in New York time (no holiday calendar).
 - Every request ends after 10 seconds; no URL, header or key is ever logged or shown.
+- Integration tests against the real sources (`node --run test:integration`), reading keys from the environment or a gitignored `.env`; they run weekly and on demand on GitHub, never for pull requests.
 
 ### Changed
 
 - Real prices by default: currencies use the ECB's rates out of the box. The demo needs `provider: "demo"`.
+- Tiingo's last prices of all stocks come in one request per update instead of one per stock, so the free plan's 50 requests an hour cover about 40 stocks instead of about 7.
 
 ### Fixed
 

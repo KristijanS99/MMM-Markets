@@ -6,7 +6,8 @@
   "main": "MMM-Markets.js",
   "scripts": {
     "lint": "eslint .",
-    "test": "node --test \"test/**/*.test.js\""
+    "test": "node --test \"test/**/*.test.js\"",
+    "test:integration": "node --test \"test-integration/**/*.test.js\""
   },
   "keywords": [
     "MagicMirror",

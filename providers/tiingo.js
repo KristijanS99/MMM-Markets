@@ -2,13 +2,16 @@
  * The Tiingo provider: US stocks with the user's own Tiingo key
  * (https://www.tiingo.com).
  *
- * - The quote comes from Tiingo's IEX endpoint (`/iex/<ticker>`): Tiingo's
- *   last price and the previous close. It is asked for at most every ten
+ * - The quote comes from Tiingo's IEX endpoint (`/iex/?tickers=a,b,c`):
+ *   Tiingo's last price and the previous close. The quotes one update asks
+ *   for go out as ONE request, and each ticker takes its own row from the
+ *   answer. A ticker is asked for at most every ten
  *   minutes while the market is open and at most hourly while it is closed;
  *   once a quote refreshed after the last close is in, not again until the
  *   market opens. While closed, a quote is dated no later than the close.
- *   When it has no price (a ticker IEX does not carry), the last two daily
- *   closes stand in.
+ *   When it has no price (a ticker IEX does not carry, or one missing from
+ *   the answer), the last two daily closes stand in; an unknown ticker is
+ *   confirmed there.
  * - The history comes from the end-of-day endpoint
  *   (`/tiingo/daily/<ticker>/prices?startDate=…`): ~30 days of closes.
  *
@@ -113,10 +116,38 @@ function createTiingoProvider ({ key, fetch = globalThis.fetch, now = Date.now, 
 		return points;
 	}, { until: () => now() + 6 * HOUR, errorUntil: keepError });
 
-	const iex = (ticker) => memo.get(`iex:${ticker}`, async () => {
-		const rows = await request(`/iex/${encodeURIComponent(pathTicker(ticker))}`, ticker);
-		return rows[0] || null;
-	}, {
+	// The IEX quotes asked for in the same turn of the event loop, sent
+	// together as one request.
+	let batch = null;
+	const sendBatch = async (waiting) => {
+		const tickers = [...waiting.keys()];
+		let rows;
+		try {
+			rows = await request(`/iex/?tickers=${tickers.map((t) => encodeURIComponent(pathTicker(t))).join(",")}`, tickers.join(","));
+		} catch (error) {
+			// "Not found" for the batch: each ticker is confirmed on its own.
+			if (error.code !== "UNKNOWN_SYMBOL") {
+				for (const { reject } of waiting.values()) reject(error);
+				return;
+			}
+			rows = [];
+		}
+		const byTicker = new Map(rows.filter((row) => row && typeof row.ticker === "string").map((row) => [pathTicker(row.ticker), row]));
+		for (const [ticker, { resolve }] of waiting) resolve(byTicker.get(pathTicker(ticker)) || null);
+	};
+	const batched = (ticker) => new Promise((resolve, reject) => {
+		if (!batch) {
+			batch = new Map();
+			setImmediate(() => {
+				const waiting = batch;
+				batch = null;
+				sendBatch(waiting);
+			});
+		}
+		batch.set(ticker, { resolve, reject });
+	});
+
+	const iex = (ticker) => memo.get(`iex:${ticker}`, () => batched(ticker), {
 		until: (row) => {
 			if (isMarketOpen(now())) return now() + 10 * MINUTE;
 			// A quote refreshed after the last close already holds that close:

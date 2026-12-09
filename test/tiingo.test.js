@@ -22,12 +22,22 @@ const dailyRows = [
  * @param {{iex?: any, daily?: any, status?: number}} [answers] Bodies per endpoint, or one status for every request.
  * @returns {Function} A fake fetch.
  */
-function tiingo ({ iex = [iexRow], daily = dailyRows, status = 200 } = {}) {
+function tiingo ({ iex = null, daily = dailyRows, status = 200 } = {}) {
 	return fakeFetch((url) => {
 		if (status !== 200) return { status, body: { detail: "nope" } };
-		if (url.includes("/iex/")) return { status: 200, body: iex };
+		if (url.includes("/iex/")) return { status: 200, body: iex ?? rowsFor(url) };
 		return { status: 200, body: daily };
 	});
+}
+
+/**
+ * IEX rows for every ticker a batch asks for, as Tiingo names them.
+ * @param {string} url The request's URL.
+ * @returns {object[]} One row per ticker.
+ */
+function rowsFor (url) {
+	const tickers = new URL(url).searchParams.get("tickers").split(",");
+	return tickers.map((t) => ({ ...iexRow, ticker: t.toUpperCase() }));
 }
 
 const provider = (fetch, now = open, extra = {}) => createTiingoProvider({ key: KEY, fetch, now: () => now, ...extra });
@@ -35,7 +45,7 @@ const provider = (fetch, now = open, extra = {}) => createTiingoProvider({ key: 
 test("the quote comes from IEX, with the key only in the Authorization header", async () => {
 	const fetch = tiingo();
 	const q = await provider(fetch).quote("aapl", "stock");
-	assert.deepEqual(fetch.urls, ["https://api.tiingo.com/iex/aapl"]);
+	assert.deepEqual(fetch.urls, ["https://api.tiingo.com/iex/?tickers=aapl"]);
 	assert.equal(fetch.calls[0].init.headers.Authorization, `Token ${KEY}`);
 	assert.ok(!fetch.urls.some((u) => u.includes(KEY)));
 	assert.equal(q.symbol, "AAPL");
@@ -96,7 +106,7 @@ test("quotes are kept ten minutes while open, an hour while closed", async () =>
 test("an unknown ticker is an unknown symbol", async () => {
 	await assert.rejects(provider(tiingo({ status: 404 })).quote("NOPE", "stock"), { code: "UNKNOWN_SYMBOL" });
 	await assert.rejects(provider(tiingo({ iex: [], daily: [] })).quote("NOPE", "stock"), { code: "UNKNOWN_SYMBOL" });
-	await assert.rejects(provider(tiingo({ iex: { detail: "Error: Ticker 'NOPE' not found" } })).quote("NOPE", "stock"), { code: "UNKNOWN_SYMBOL" });
+	await assert.rejects(provider(tiingo({ iex: { detail: "Error: Ticker 'NOPE' not found" }, daily: { detail: "Error: Ticker 'NOPE' not found" } })).quote("NOPE", "stock"), { code: "UNKNOWN_SYMBOL" });
 	const fetch = tiingo();
 	await assert.rejects(provider(fetch).quote("not a ticker!", "stock"), { code: "UNKNOWN_SYMBOL" });
 	assert.equal(fetch.calls.length, 0);
@@ -212,7 +222,7 @@ test("a share class is sent with a hyphen: BRK.B is brk-b", async () => {
 	const q = await p.quote("BRK.B", "stock");
 	await p.history("brk.b", "stock");
 	assert.equal(q.symbol, "BRK.B");
-	assert.deepEqual(fetch.urls, ["https://api.tiingo.com/iex/brk-b", "https://api.tiingo.com/tiingo/daily/brk-b/prices?startDate=2026-11-09"]);
+	assert.deepEqual(fetch.urls, ["https://api.tiingo.com/iex/?tickers=brk-b", "https://api.tiingo.com/tiingo/daily/brk-b/prices?startDate=2026-11-09"]);
 });
 
 test("while closed, a quote from after the last close is kept until the market opens", async () => {
@@ -228,4 +238,59 @@ test("while closed, a quote from after the last close is kept until the market o
 	t = Date.UTC(2026, 11, 14, 14, 30);
 	await p.quote("AAPL", "stock");
 	assert.equal(fetch.calls.length, 2);
+});
+
+test("the quotes of one update are asked for in one request, and each gets its own row", async () => {
+	const fetch = fakeFetch((url) => {
+		if (url.includes("/iex/")) {
+			return { status: 200, body: [
+				{ ...iexRow, ticker: "MSFT", tngoLast: 400, prevClose: 395 },
+				{ ...iexRow, ticker: "BRK-B", tngoLast: 470, prevClose: 470 },
+				{ ...iexRow, ticker: "AAPL" }
+			] };
+		}
+		return { status: 200, body: dailyRows };
+	});
+	const p = provider(fetch);
+	const [a, m, b] = await Promise.all([p.quote("AAPL", "stock"), p.quote("msft", "stock"), p.quote("BRK.B", "stock")]);
+	assert.deepEqual(fetch.urls, ["https://api.tiingo.com/iex/?tickers=aapl,msft,brk-b"]);
+	assert.equal(a.price, 214.2);
+	assert.equal(m.price, 400);
+	assert.equal(m.symbol, "MSFT");
+	assert.equal(b.price, 470);
+	assert.equal(b.symbol, "BRK.B");
+	// Cached per ticker: a second update asks for nothing.
+	await Promise.all([p.quote("AAPL", "stock"), p.quote("MSFT", "stock")]);
+	assert.equal(fetch.calls.length, 1);
+});
+
+test("a batch spends one request of the budget", async () => {
+	const budget = tiingoBudget(() => open);
+	const p = provider(tiingo(), open, { budget });
+	await Promise.all(["A", "B", "C", "D"].map((s) => p.quote(s, "stock")));
+	assert.equal(budget.remaining("hour"), 49);
+});
+
+test("a ticker missing from the batch's answer is confirmed on the end-of-day endpoint", async () => {
+	const fetch = fakeFetch((url) => {
+		if (url.includes("/iex/")) return { status: 200, body: [{ ...iexRow, ticker: "AAPL" }] };
+		if (url.includes("/nope/")) return { status: 404, body: { detail: "Error: Ticker 'NOPE' not found" } };
+		return { status: 200, body: dailyRows };
+	});
+	const p = provider(fetch);
+	const [a, n] = await Promise.allSettled([p.quote("AAPL", "stock"), p.quote("NOPE", "stock")]);
+	assert.equal(a.value.price, 214.2);
+	assert.equal(n.reason.code, "UNKNOWN_SYMBOL");
+	assert.deepEqual(fetch.urls, ["https://api.tiingo.com/iex/?tickers=aapl,nope", "https://api.tiingo.com/tiingo/daily/nope/prices?startDate=2026-11-09"]);
+});
+
+test("a batch refused for the key, or as not found, settles every ticker in it", async () => {
+	const p = provider(tiingo({ status: 401 }));
+	const results = await Promise.allSettled([p.quote("AAPL", "stock"), p.quote("MSFT", "stock")]);
+	assert.deepEqual(results.map((r) => r.reason.code), ["KEY_REJECTED", "KEY_REJECTED"]);
+	// A 404 for the whole batch: each ticker is confirmed on its own.
+	const fetch = fakeFetch((url) => (url.includes("/iex/") ? { status: 404, body: { detail: "not found" } } : { status: 200, body: dailyRows }));
+	const q = provider(fetch);
+	const quotes = await Promise.all([q.quote("AAPL", "stock"), q.quote("MSFT", "stock")]);
+	assert.deepEqual(quotes.map((x) => x.endOfDay), [true, true]);
 });
