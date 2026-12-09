@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { fetchItem, statusFor } = require("../lib/fetch-item.js");
 const { createHistoryCache } = require("../lib/history-cache.js");
-const { UnknownSymbolError, NetworkError, RateLimitedError } = require("../providers/errors.js");
+const { UnknownSymbolError, NetworkError, RateLimitedError, MissingKeyError, KeyRejectedError } = require("../providers/errors.js");
 
 const quote = { symbol: "AAPL", type: "stock", price: 212.44, time: Date.UTC(2026, 11, 9, 14), marketOpen: true };
 const history = [
@@ -29,7 +29,16 @@ test("errors map to the states the module shows", () => {
 	assert.equal(statusFor(new UnknownSymbolError("X")), "unknown");
 	assert.equal(statusFor(new NetworkError("down")), "network");
 	assert.equal(statusFor(new RateLimitedError("slow down")), "limited");
+	assert.equal(statusFor(new MissingKeyError("stock")), "needs-key");
+	assert.equal(statusFor(new KeyRejectedError("Tiingo")), "rejected");
 	assert.equal(statusFor(new Error("boom")), "error");
+});
+
+test("a rejected key names its source, and no message", async () => {
+	const item = await run(stub({ quote: async () => { throw new KeyRejectedError("Tiingo"); } }));
+	assert.equal(item.status, "rejected");
+	assert.equal(item.source, "Tiingo");
+	assert.equal(item.message, undefined);
 });
 
 test("a rate limit is its own error", () => {
