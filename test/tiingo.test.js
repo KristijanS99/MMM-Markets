@@ -205,3 +205,12 @@ test("a rejected key is kept for an hour for every symbol, not asked again each 
 	await assert.rejects(p.quote("MSFT", "stock"), { code: "KEY_REJECTED" });
 	assert.equal(fetch.calls.length, 2);
 });
+
+test("a share class is sent with a hyphen: BRK.B is brk-b", async () => {
+	const fetch = tiingo();
+	const p = provider(fetch);
+	const q = await p.quote("BRK.B", "stock");
+	await p.history("brk.b", "stock");
+	assert.equal(q.symbol, "BRK.B");
+	assert.deepEqual(fetch.urls, ["https://api.tiingo.com/iex/brk-b", "https://api.tiingo.com/tiingo/daily/brk-b/prices?startDate=2026-11-09"]);
+});

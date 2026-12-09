@@ -65,6 +65,9 @@ function createTiingoProvider ({ key, fetch = globalThis.fetch, now = Date.now, 
 		return ticker;
 	};
 
+	// Tiingo writes share classes with a hyphen: BRK.B is "brk-b".
+	const pathTicker = (ticker) => ticker.toLowerCase().replace(/\./g, "-");
+
 	// A rejected key is not tried again for an hour: every symbol would
 	// otherwise spend a request on it at every update.
 	let rejectedUntil = 0;
@@ -98,7 +101,7 @@ function createTiingoProvider ({ key, fetch = globalThis.fetch, now = Date.now, 
 
 	const daily = (ticker) => memo.get(`daily:${ticker}`, async () => {
 		const from = new Date(now() - HISTORY_DAYS * DAY).toISOString().slice(0, 10);
-		const rows = await request(`/tiingo/daily/${encodeURIComponent(ticker.toLowerCase())}/prices?startDate=${from}`, ticker);
+		const rows = await request(`/tiingo/daily/${encodeURIComponent(pathTicker(ticker))}/prices?startDate=${from}`, ticker);
 		const points = rows
 			.filter((row) => row && finite(row.close) !== null && Number.isFinite(closeOn(row.date)))
 			.map((row) => ({ t: closeOn(row.date), v: row.close }))
@@ -108,7 +111,7 @@ function createTiingoProvider ({ key, fetch = globalThis.fetch, now = Date.now, 
 	}, { until: () => now() + 6 * HOUR, errorUntil: keepError });
 
 	const iex = (ticker) => memo.get(`iex:${ticker}`, async () => {
-		const rows = await request(`/iex/${encodeURIComponent(ticker.toLowerCase())}`, ticker);
+		const rows = await request(`/iex/${encodeURIComponent(pathTicker(ticker))}`, ticker);
 		return rows[0] || null;
 	}, {
 		until: () => (isMarketOpen(now()) ? now() + 10 * MINUTE : Math.min(nextOpen(now()), now() + HOUR)),
