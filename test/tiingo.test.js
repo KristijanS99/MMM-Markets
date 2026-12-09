@@ -214,3 +214,18 @@ test("a share class is sent with a hyphen: BRK.B is brk-b", async () => {
 	assert.equal(q.symbol, "BRK.B");
 	assert.deepEqual(fetch.urls, ["https://api.tiingo.com/iex/brk-b", "https://api.tiingo.com/tiingo/daily/brk-b/prices?startDate=2026-11-09"]);
 });
+
+test("while closed, a quote from after the last close is kept until the market opens", async () => {
+	let t = weekend;
+	// Friday 11 December, 21:30 in New York: after Friday's close.
+	const fetch = tiingo({ iex: [{ ...iexRow, timestamp: "2026-12-12T02:30:00+00:00" }] });
+	const p = createTiingoProvider({ key: KEY, fetch, now: () => t });
+	await p.quote("AAPL", "stock");
+	t += 26 * 60 * minute;
+	await p.quote("AAPL", "stock");
+	assert.equal(fetch.calls.length, 1);
+	// Monday 14 December, 09:30 in New York.
+	t = Date.UTC(2026, 11, 14, 14, 30);
+	await p.quote("AAPL", "stock");
+	assert.equal(fetch.calls.length, 2);
+});

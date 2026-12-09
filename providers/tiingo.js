@@ -4,14 +4,17 @@
  *
  * - The quote comes from Tiingo's IEX endpoint (`/iex/<ticker>`): Tiingo's
  *   last price and the previous close. It is asked for at most every ten
- *   minutes while the market is open and at most hourly while it is closed.
+ *   minutes while the market is open and at most hourly while it is closed;
+ *   once a quote refreshed after the last close is in, not again until the
+ *   market opens. While closed, a quote is dated no later than the close.
  *   When it has no price (a ticker IEX does not carry), the last two daily
  *   closes stand in.
  * - The history comes from the end-of-day endpoint
  *   (`/tiingo/daily/<ticker>/prices?startDate=…`): ~30 days of closes.
  *
  * The free plan allows 50 requests an hour and 1000 a day; a budget per key
- * keeps the module inside them. The key travels only in the
+ * keeps the module inside them. When Tiingo refuses anyway (429), the hour
+ * counts as used up; a rejected key is not tried again for an hour. The key travels only in the
  * `Authorization: Token …` header, never in a URL, and is never logged.
  */
 
@@ -114,7 +117,14 @@ function createTiingoProvider ({ key, fetch = globalThis.fetch, now = Date.now, 
 		const rows = await request(`/iex/${encodeURIComponent(pathTicker(ticker))}`, ticker);
 		return rows[0] || null;
 	}, {
-		until: () => (isMarketOpen(now()) ? now() + 10 * MINUTE : Math.min(nextOpen(now()), now() + HOUR)),
+		until: (row) => {
+			if (isMarketOpen(now())) return now() + 10 * MINUTE;
+			// A quote refreshed after the last close already holds that close:
+			// nothing changes until the market opens.
+			const stamp = row ? Date.parse(row.timestamp) : Number.NaN;
+			if (Number.isFinite(stamp) && stamp >= lastClose(now())) return nextOpen(now());
+			return Math.min(nextOpen(now()), now() + HOUR);
+		},
 		errorUntil: keepError
 	});
 
