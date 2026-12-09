@@ -160,3 +160,25 @@ test("while open the quote time is Tiingo's timestamp", async () => {
 	const q = await provider(tiingo(), open).quote("AAPL", "stock");
 	assert.equal(q.time, Date.parse(iexRow.timestamp));
 });
+
+test("a 429 uses up the hour and later updates send nothing until the next hour", async () => {
+	let t = open;
+	let refuse = true;
+	const fetch = fakeFetch((url) => (refuse ? { status: 429, body: { detail: "too many" } } : { status: 200, body: url.includes("/iex/") ? [iexRow] : dailyRows }));
+	const budget = tiingoBudget(() => t);
+	const p = createTiingoProvider({ key: KEY, fetch, now: () => t, budget });
+	await assert.rejects(p.quote("AAPL", "stock"), { code: "RATE_LIMITED", source: "Tiingo" });
+	assert.equal(fetch.calls.length, 1);
+	assert.equal(budget.remaining("hour"), 0);
+	assert.ok(budget.remaining("day") > 900);
+	refuse = false;
+	t += 30 * minute;
+	await assert.rejects(p.quote("AAPL", "stock"), { code: "RATE_LIMITED" });
+	await assert.rejects(p.quote("MSFT", "stock"), { code: "RATE_LIMITED" });
+	await assert.rejects(p.history("MSFT", "stock"), { code: "RATE_LIMITED" });
+	assert.equal(fetch.calls.length, 1);
+	// 10:00 in New York is 15:00 UTC: the window ends at 16:00 UTC.
+	t = open + 60 * minute;
+	await p.quote("AAPL", "stock");
+	assert.equal(fetch.calls.length, 2);
+});

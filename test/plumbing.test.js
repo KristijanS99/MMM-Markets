@@ -114,6 +114,23 @@ test("a budget can be used up at once", () => {
 	assert.throws(() => budget.take(), { code: "RATE_LIMITED" });
 });
 
+test("a budget can use up one window alone", () => {
+	let t = 0;
+	const budget = createBudget({ source: "X", limits: [{ per: "hour", limit: 50 }, { per: "day", limit: 1000 }], now: () => t });
+	budget.exhaust("hour");
+	assert.throws(() => budget.take(), { code: "RATE_LIMITED" });
+	assert.equal(budget.remaining("day"), 1000);
+	t = HOUR;
+	budget.take();
+	assert.equal(budget.remaining("day"), 999);
+});
+
+test("a rate limit names its source", () => {
+	assert.equal(errorForStatus(429, "Tiingo").source, "Tiingo");
+	const budget = createBudget({ source: "X", limits: [{ per: "day", limit: 0 }], now: () => 0 });
+	assert.throws(() => budget.take(), { code: "RATE_LIMITED", source: "X" });
+});
+
 test("a shared budget is one per id", () => {
 	const make = () => createBudget({ source: "X", limits: [{ per: "day", limit: 1 }] });
 	assert.equal(sharedBudget("test:a", make), sharedBudget("test:a", make));

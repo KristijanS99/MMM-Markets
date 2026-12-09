@@ -44,7 +44,7 @@ async function getJson (url, { source, fetch = globalThis.fetch, headers = {}, t
  * @returns {Error} The error to throw.
  */
 function errorForStatus (status, source) {
-	if (status === 429) return new RateLimitedError(`${source} refused: too many requests.`);
+	if (status === 429) return new RateLimitedError(`${source} refused: too many requests.`, source);
 	if (status >= 500) return new NetworkError(`${source} is not available right now (HTTP ${status}).`);
 	return new Error(`${source} answered with HTTP ${status}.`);
 }

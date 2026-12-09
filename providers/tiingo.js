@@ -48,7 +48,14 @@ function tiingoBudget (now = Date.now) {
 function createTiingoProvider ({ key, fetch = globalThis.fetch, now = Date.now, budget = tiingoBudget(now) }) {
 	const memo = createMemo({ now });
 	const headers = { Authorization: `Token ${key}`, "Content-Type": "application/json" };
-	const keepUnknown = (error) => (error.code === "UNKNOWN_SYMBOL" ? now() + 6 * HOUR : 0);
+	const nextHour = () => (Math.floor(now() / HOUR) + 1) * HOUR;
+	// An unknown ticker is kept six hours; a refusal for too many requests
+	// until the budget's hour ends.
+	const keepError = (error) => {
+		if (error.code === "UNKNOWN_SYMBOL") return now() + 6 * HOUR;
+		if (error.code === "RATE_LIMITED") return nextHour();
+		return 0;
+	};
 
 	const tickerOf = (symbol) => {
 		const ticker = String(symbol || "").trim().toUpperCase();
@@ -60,6 +67,11 @@ function createTiingoProvider ({ key, fetch = globalThis.fetch, now = Date.now, 
 		budget.take();
 		const answer = await getJson(`${API}${path}`, { source: SOURCE, fetch, headers });
 		if (answer.status === 401 || answer.status === 403) throw new KeyRejectedError(SOURCE);
+		if (answer.status === 429) {
+			// Tiingo refuses for the rest of the hour: nothing more is sent until then.
+			budget.exhaust("hour");
+			throw errorForStatus(429, SOURCE);
+		}
 		if (answer.status === 404) throw new UnknownSymbolError(ticker);
 		if (!answer.ok) throw errorForStatus(answer.status, SOURCE);
 		if (!answer.json) throw unreadable(SOURCE);
@@ -81,14 +93,14 @@ function createTiingoProvider ({ key, fetch = globalThis.fetch, now = Date.now, 
 			.sort((a, b) => a.t - b.t);
 		if (points.length === 0) throw new UnknownSymbolError(ticker);
 		return points;
-	}, { until: () => now() + 6 * HOUR, errorUntil: keepUnknown });
+	}, { until: () => now() + 6 * HOUR, errorUntil: keepError });
 
 	const iex = (ticker) => memo.get(`iex:${ticker}`, async () => {
 		const rows = await request(`/iex/${encodeURIComponent(ticker.toLowerCase())}`, ticker);
 		return rows[0] || null;
 	}, {
 		until: () => (isMarketOpen(now()) ? now() + 10 * MINUTE : Math.min(nextOpen(now()), now() + HOUR)),
-		errorUntil: keepUnknown
+		errorUntil: keepError
 	});
 
 	/**

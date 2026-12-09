@@ -20,7 +20,7 @@ const WINDOWS = {
 /**
  * Creates a budget.
  * @param {{source: string, limits: {per: "hour"|"day", limit: number}[], now?: () => number}} options The source's name, its limits and the clock.
- * @returns {{take: () => void, exhaust: () => void, remaining: (per: string) => number}} The budget.
+ * @returns {{take: () => void, exhaust: (per?: string) => void, remaining: (per: string) => number}} The budget.
  */
 function createBudget ({ source, limits, now = Date.now }) {
 	const counters = limits.map(({ per, limit }) => ({ per, limit, window: null, used: 0 }));
@@ -38,12 +38,16 @@ function createBudget ({ source, limits, now = Date.now }) {
 		/** Spends one request, or throws a RateLimitedError when a limit is reached. */
 		take () {
 			const full = counters.map(current).find((c) => c.used >= c.limit);
-			if (full) throw new RateLimitedError(`${source}: the ${full.limit} requests a ${full.per} are used up.`);
+			if (full) throw new RateLimitedError(`${source}: the ${full.limit} requests a ${full.per} are used up.`, source);
 			for (const c of counters) c.used += 1;
 		},
-		/** Marks every window as used up, when the source says so itself. */
-		exhaust () {
-			for (const c of counters.map(current)) c.used = c.limit;
+		/**
+		 * Marks a window as used up (every window when none is named), when the
+		 * source says so itself.
+		 * @param {"hour"|"day"} [per] The window.
+		 */
+		exhaust (per) {
+			for (const c of counters.filter((x) => !per || x.per === per).map(current)) c.used = c.limit;
 		},
 		remaining (per) {
 			const c = counters.find((x) => x.per === per);

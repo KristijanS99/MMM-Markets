@@ -56,6 +56,13 @@ test("a rejected key names its source", () => {
 	assert.deepEqual(names, ["Tiingo rejected the key"]);
 });
 
+test("a rate-limited stock that never loaded says so", () => {
+	const m = answered({ symbols: [symbols[0]] }, [{ ...symbols[0], status: "limited", source: "Tiingo" }]);
+	m.translate = translate;
+	const names = walk(m.getDom()).filter((n) => n.className === "name dimmed").map((n) => n.textContent);
+	assert.deepEqual(names, ["Rate limit reached"]);
+});
+
 test("the footer credits Tiingo and the ECB on one line", () => {
 	const time = Date.now();
 	const both = [{ symbol: "AAPL", type: "stock" }, { symbol: "EUR/USD", type: "currency" }];

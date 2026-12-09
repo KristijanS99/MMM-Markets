@@ -31,11 +31,13 @@ class NetworkError extends Error {
 class RateLimitedError extends Error {
 	/**
 	 * @param {string} message What the source said.
+	 * @param {string} [source] The source's name, such as "Tiingo".
 	 */
-	constructor (message) {
+	constructor (message, source) {
 		super(message);
 		this.name = "RateLimitedError";
 		this.code = "RATE_LIMITED";
+		if (source) this.source = source;
 	}
 }
 

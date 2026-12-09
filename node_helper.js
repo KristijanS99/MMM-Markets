@@ -14,7 +14,7 @@ const NodeHelper = require("node_helper");
 const Log = require("logger");
 const { createProviders } = require("./providers/index.js");
 const { createHistoryCache } = require("./lib/history-cache.js");
-const { fetchItem } = require("./lib/fetch-item.js");
+const { fetchItem, reportFor } = require("./lib/fetch-item.js");
 
 module.exports = NodeHelper.create({
 	start () {
@@ -53,13 +53,13 @@ module.exports = NodeHelper.create({
 	 * Logs a problem once per provider instance and message, not on every
 	 * update.
 	 * @param {string} id The provider instance's id (holds no key).
-	 * @param {string} message The message (holds no key or URL).
+	 * @param {{level: "warn"|"error", message: string}} report The level and the message (holds no key or URL).
 	 */
-	reportOnce (id, message) {
+	reportOnce (id, { level, message }) {
 		const key = `${id}:${message}`;
 		if (this.reported.has(key)) return;
 		this.reported.add(key);
-		Log.error(`${this.name}: ${message}`);
+		Log[level](`${this.name}: ${message}`);
 	},
 
 	/**
@@ -81,8 +81,8 @@ module.exports = NodeHelper.create({
 			const historyKey = `${id}:${type}:${String(symbol).toUpperCase()}`;
 			const item = await fetchItem({ provider, histories: this.histories, historyKey, symbol, type });
 			if (item.status === "error") Log.error(`${this.name}: ${symbol}: ${item.message}`);
-			if (item.status === "rejected") this.reportOnce(id, `${item.source} rejected the key. Check the key in the module's config.`);
-			if (item.status === "needs-key") this.reportOnce(id, "Stocks need an API key: set tiingoKey or alphaVantageKey (see the README).");
+			const report = reportFor(item);
+			if (report) this.reportOnce(id, report);
 			return item;
 		}));
 		const networkError = items.some((item) => item.status === "network");

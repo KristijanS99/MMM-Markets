@@ -220,6 +220,7 @@ Module.register("MMM-Markets", {
 		if (v.status === "unknown") return this.translate("UNKNOWN_SYMBOL");
 		if (v.status === "needs-key") return this.translate("NEEDS_KEY");
 		if (v.status === "rejected") return this.translate("KEY_REJECTED", { source: v.source || "" });
+		if (v.status === "limited") return this.translate("RATE_LIMITED");
 		return this.translate("NOT_AVAILABLE");
 	},
 
