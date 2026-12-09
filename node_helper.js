@@ -8,6 +8,7 @@ const NodeHelper = require("node_helper");
 const Log = require("logger");
 const { createProviders } = require("./providers/index.js");
 const { createHistoryCache } = require("./lib/history-cache.js");
+const { fetchItem } = require("./lib/fetch-item.js");
 
 module.exports = NodeHelper.create({
 	start () {
@@ -46,19 +47,17 @@ module.exports = NodeHelper.create({
 	async answer (payload) {
 		const providers = this.providersFor(payload);
 		const items = await Promise.all(payload.symbols.map(async ({ symbol, type }) => {
+			let provider;
 			try {
-				const provider = providers.forType(type);
-				const [quote, history] = await Promise.all([
-					provider.quote(symbol, type),
-					this.histories.getOrLoad(`${provider.name}:${payload.demoState}:${type}:${String(symbol).toUpperCase()}`, () => provider.history(symbol, type))
-				]);
-				return { symbol, type, status: "ok", quote, history };
+				provider = providers.forType(type);
 			} catch (error) {
-				if (error.code === "UNKNOWN_SYMBOL") return { symbol, type, status: "unknown" };
-				if (error.code === "NETWORK") return { symbol, type, status: "network" };
 				Log.error(`${this.name}: ${symbol}: ${error.message}`);
 				return { symbol, type, status: "error", message: error.message };
 			}
+			const historyKey = `${provider.name}:${payload.demoState}:${type}:${String(symbol).toUpperCase()}`;
+			const item = await fetchItem({ provider, histories: this.histories, historyKey, symbol, type });
+			if (item.status === "error") Log.error(`${this.name}: ${symbol}: ${item.message}`);
+			return item;
 		}));
 		const networkError = items.some((item) => item.status === "network");
 		this.sendSocketNotification("MARKETS_DATA", { identifier: payload.identifier, items, networkError });

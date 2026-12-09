@@ -10,8 +10,9 @@
  *   `[{ t, v }]`, ending at the quoted price. The helper caches it for
  *   about 24 hours.
  * Both reject with an error from `errors.js` when the symbol is unknown
- * (`code: "UNKNOWN_SYMBOL"`) or the source cannot be reached
- * (`code: "NETWORK"`).
+ * (`code: "UNKNOWN_SYMBOL"`), the source cannot be reached
+ * (`code: "NETWORK"`) or it refuses for too many requests
+ * (`code: "RATE_LIMITED"`).
  *
  * A provider is chosen per symbol by its `type` ("stock" or "currency").
  * Version 1 will add Frankfurter for currencies and Tiingo or Alpha Vantage

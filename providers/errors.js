@@ -1,7 +1,7 @@
 /**
  * Errors a provider throws. The helper turns them into states the module
- * shows: an unknown symbol is shown as such, a network error keeps the last
- * values and says the source cannot be reached.
+ * shows: an unknown symbol is shown as such; a network error, a rate limit
+ * and any other failure keep the last values.
  */
 
 class UnknownSymbolError extends Error {
@@ -27,4 +27,15 @@ class NetworkError extends Error {
 	}
 }
 
-module.exports = { UnknownSymbolError, NetworkError };
+class RateLimitedError extends Error {
+	/**
+	 * @param {string} message What the source said.
+	 */
+	constructor (message) {
+		super(message);
+		this.name = "RateLimitedError";
+		this.code = "RATE_LIMITED";
+	}
+}
+
+module.exports = { UnknownSymbolError, NetworkError, RateLimitedError };

@@ -107,12 +107,8 @@ Module.register("MMM-Markets", {
 		if (notification !== "MARKETS_DATA" || !payload || payload.identifier !== this.identifier) return;
 		this.configError = payload.configError || null;
 		this.networkError = Boolean(payload.networkError);
-		for (const item of payload.items) {
-			const key = `${item.type}:${item.symbol}`;
-			// Without a connection the last values stay.
-			if (item.status === "network" && this.items.has(key)) continue;
-			this.items.set(key, item);
-		}
+		// The last good values stay through every failure but an unknown symbol.
+		this.items = MarketsCore.mergeItems(this.items, payload.items);
 		if (payload.items.some((item) => item.status !== "network")) {
 			this.loaded = true;
 			this.updatedAt = Date.now();
