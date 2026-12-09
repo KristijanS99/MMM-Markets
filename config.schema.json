@@ -1,0 +1,64 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://github.com/KristijanS99/MMM-Markets/blob/main/config.schema.json",
+	"title": "MMM-Markets configuration",
+	"type": "object",
+	"additionalProperties": false,
+	"properties": {
+		"layout": {
+			"description": "How the symbols are laid out.",
+			"type": "string",
+			"enum": ["rows", "tiles", "featured"],
+			"default": "rows"
+		},
+		"colors": {
+			"description": "\"soft\" shows rises in soft green and falls in soft red; \"mono\" uses no colour, with arrows and dashed falling lines.",
+			"type": "string",
+			"enum": ["soft", "mono"],
+			"default": "soft"
+		},
+		"symbols": {
+			"description": "The stocks and currency pairs to show.",
+			"type": "array",
+			"items": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["symbol"],
+				"properties": {
+					"symbol": { "description": "A ticker such as \"AAPL\" or a currency pair such as \"EUR/USD\".", "type": "string", "minLength": 1 },
+					"name": { "description": "A name shown under the symbol.", "type": "string" },
+					"type": { "type": "string", "enum": ["stock", "currency"], "default": "stock" }
+				}
+			}
+		},
+		"updateInterval": {
+			"description": "Milliseconds between price updates (at least 10000).",
+			"type": "integer",
+			"minimum": 10000,
+			"default": 300000
+		},
+		"rotateInterval": {
+			"description": "Milliseconds each symbol stays in front in the featured layout (at least 2000).",
+			"type": "integer",
+			"minimum": 2000,
+			"default": 15000
+		},
+		"showFooter": {
+			"description": "Show the line with the market state and the time of the last update.",
+			"type": "boolean",
+			"default": true
+		},
+		"provider": {
+			"description": "Where prices come from. Only \"demo\" (made-up prices, no network) exists today.",
+			"type": "string",
+			"enum": ["demo"],
+			"default": "demo"
+		},
+		"demoState": {
+			"description": "With the demo provider, the state to show.",
+			"type": "string",
+			"enum": ["live", "loading", "closed", "stale", "offline", "connection-lost"],
+			"default": "live"
+		}
+	}
+}
