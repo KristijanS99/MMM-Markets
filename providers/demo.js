@@ -192,7 +192,8 @@ function createDemoProvider ({ state = "live", now = Date.now } = {}) {
 		const t = now();
 		if (type === "currency") return { time: t, marketOpen: true };
 		if (state === "closed") {
-			// The US close (22:00 in Central Europe) and the next US open (15:30).
+			// The US close and the next US open in winter time (21:00 and 14:30 UTC,
+			// 22:00 and 15:30 in Central Europe); summer times are an hour earlier.
 			return { time: lastWeekdayAt(t, 21, 0), marketOpen: false, nextOpen: nextWeekdayAt(t, 14, 30) };
 		}
 		if (state === "stale") return { time: t - 2 * HOUR, marketOpen: true };

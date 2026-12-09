@@ -21,14 +21,19 @@
 			"description": "The stocks and currency pairs to show.",
 			"type": "array",
 			"items": {
-				"type": "object",
-				"additionalProperties": false,
-				"required": ["symbol"],
-				"properties": {
-					"symbol": { "description": "A ticker such as \"AAPL\" or a currency pair such as \"EUR/USD\".", "type": "string", "minLength": 1 },
-					"name": { "description": "A name shown under the symbol.", "type": "string" },
-					"type": { "type": "string", "enum": ["stock", "currency"], "default": "stock" }
-				}
+				"oneOf": [
+					{ "description": "A stock ticker such as \"AAPL\".", "type": "string", "minLength": 1 },
+					{
+						"type": "object",
+						"additionalProperties": false,
+						"required": ["symbol"],
+						"properties": {
+							"symbol": { "description": "A ticker such as \"AAPL\" or a currency pair such as \"EUR/USD\".", "type": "string", "minLength": 1 },
+							"name": { "description": "A name shown under the symbol.", "type": "string" },
+							"type": { "description": "\"stock\" for a ticker, \"currency\" for a currency pair; it chooses the provider and how the price is shown.", "type": "string", "enum": ["stock", "currency"], "default": "stock" }
+						}
+					}
+				]
 			}
 		},
 		"updateInterval": {

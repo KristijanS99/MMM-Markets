@@ -70,3 +70,19 @@ test("the span of a history is counted in whole days", () => {
 	assert.equal(core.spanDays([{ t: 0, v: 1 }]), 0);
 	assert.equal(core.spanDays([]), 0);
 });
+
+test("prices under 1 keep up to four significant digits", () => {
+	assert.equal(core.formatPrice(0.0123, { locale: "en-GB" }), "0.0123");
+	assert.equal(core.formatPrice(0.0123, { locale: "en-GB", type: "currency" }), "0.0123");
+	assert.equal(core.formatPrice(0.000123456, { locale: "en-GB" }), "0.0001235");
+	assert.equal(core.formatPrice(-0.0123, { locale: "en-GB" }), "-0.0123");
+	assert.equal(core.formatPrice(0.5, { locale: "en-GB" }), "0.50");
+	assert.equal(core.formatPrice(0.5432, { locale: "en-GB", type: "currency" }), "0.5432");
+	assert.equal(core.formatPrice(0, { locale: "en-GB" }), "0.00");
+});
+
+test("exchange rates and stock prices from 1 are unchanged", () => {
+	assert.equal(core.formatPrice(1.0842, { locale: "en-GB", type: "currency" }), "1.0842");
+	assert.equal(core.formatPrice(212.44, { locale: "en-GB", type: "stock" }), "212.44");
+	assert.equal(core.formatPrice(1.5, { locale: "en-GB", type: "stock" }), "1.50");
+});
