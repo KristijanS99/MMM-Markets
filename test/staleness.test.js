@@ -26,9 +26,10 @@ test("while the market is closed the last close is not stale over a weekend", ()
 	assert.equal(isStale({ type: "stock", marketOpen: false, time: now - 5 * day }, now, updateInterval), true);
 });
 
-test("daily reference rates are stale only after four days", () => {
+test("daily reference rates are stale only after five days (Easter: Thursday's rate until Tuesday)", () => {
 	assert.equal(isStale({ type: "currency", time: now - 3 * day }, now, updateInterval), false);
-	assert.equal(isStale({ type: "currency", time: now - 5 * day }, now, updateInterval), true);
+	assert.equal(isStale({ type: "currency", time: now - 5 * day + hour }, now, updateInterval), false);
+	assert.equal(isStale({ type: "currency", time: now - 5 * day - hour }, now, updateInterval), true);
 });
 
 test("a quote without a time is stale", () => {
