@@ -48,6 +48,8 @@ Module.register("MMM-Markets", {
 		this.updatedAt = null;
 		this.featured = 0;
 		this.symbols = this.normaliseSymbols(this.config.symbols);
+		this.lastRequestAt = null;
+		this.waiting = false;
 		this.startTimers();
 	},
 
@@ -56,7 +58,13 @@ Module.register("MMM-Markets", {
 	},
 
 	resume () {
-		this.startTimers();
+		// Ask at once only when an update is due.
+		const due = this.lastRequestAt === null || Date.now() - this.lastRequestAt >= this.updateInterval();
+		this.startTimers(due);
+	},
+
+	updateInterval () {
+		return Math.max(this.config.updateInterval, 10 * 1000);
 	},
 
 	/**
@@ -71,10 +79,10 @@ Module.register("MMM-Markets", {
 			.map((entry) => ({ symbol: entry.symbol.trim(), name: entry.name, type: entry.type || "stock" }));
 	},
 
-	startTimers () {
+	startTimers (requestNow = true) {
 		this.stopTimers();
-		this.request();
-		this.updateTimer = setInterval(() => this.request(), Math.max(this.config.updateInterval, 10 * 1000));
+		if (requestNow) this.request();
+		this.updateTimer = setInterval(() => this.request(), this.updateInterval());
 		if (this.config.layout === "featured") {
 			this.rotateTimer = setInterval(() => this.rotate(), Math.max(this.config.rotateInterval, 2000));
 		}
@@ -87,7 +95,16 @@ Module.register("MMM-Markets", {
 		this.rotateTimer = null;
 	},
 
+	/**
+	 * Asks the helper for prices, unless the previous request is still
+	 * unanswered. A lost answer stops blocking after two update intervals.
+	 */
 	request () {
+		if (this.waiting) return;
+		this.waiting = true;
+		this.lastRequestAt = Date.now();
+		clearTimeout(this.waitTimer);
+		this.waitTimer = setTimeout(() => { this.waiting = false; }, 2 * this.updateInterval());
 		this.sendSocketNotification("MARKETS_REQUEST", {
 			identifier: this.identifier,
 			provider: this.config.provider,
@@ -105,6 +122,8 @@ Module.register("MMM-Markets", {
 
 	socketNotificationReceived (notification, payload) {
 		if (notification !== "MARKETS_DATA" || !payload || payload.identifier !== this.identifier) return;
+		this.waiting = false;
+		clearTimeout(this.waitTimer);
 		this.configError = payload.configError || null;
 		this.networkError = Boolean(payload.networkError);
 		// The last good values stay through every failure but an unknown symbol.

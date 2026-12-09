@@ -15,25 +15,30 @@ module.exports = NodeHelper.create({
 		Log.log(`Starting node helper for: ${this.name}`);
 		this.instances = new Map();
 		this.histories = createHistoryCache();
+		this.answering = new Set();
 	},
 
 	socketNotificationReceived (notification, payload) {
-		if (notification === "MARKETS_REQUEST") {
-			this.answer(payload).catch((error) => {
-				Log.error(`${this.name}: ${error.message}`);
-				this.sendSocketNotification("MARKETS_DATA", { identifier: payload.identifier, items: [], networkError: false, configError: error.message });
-			});
-		}
+		if (notification !== "MARKETS_REQUEST") return;
+		// One request per module instance at a time: a request that comes
+		// while the previous answer is still pending is skipped.
+		if (this.answering.has(payload.identifier)) return;
+		this.answering.add(payload.identifier);
+		this.answer(payload).catch((error) => {
+			Log.error(`${this.name}: ${error.message}`);
+			this.sendSocketNotification("MARKETS_DATA", { identifier: payload.identifier, items: [], networkError: false, configError: error.message });
+		}).finally(() => this.answering.delete(payload.identifier));
 	},
 
 	/**
-	 * The providers of one module instance, kept so that a provider's state
-	 * lasts between updates.
+	 * The providers for a provider name and demo state, shared by every
+	 * module instance that uses them, so that a provider's state (and later
+	 * its request budget) lasts between updates.
 	 * @param {object} payload The request.
 	 * @returns {object} The providers.
 	 */
 	providersFor (payload) {
-		const key = `${payload.identifier}:${payload.provider}:${payload.demoState}`;
+		const key = `${payload.provider}:${payload.demoState}`;
 		if (!this.instances.has(key)) {
 			this.instances.set(key, createProviders({ provider: payload.provider, demoState: payload.demoState }));
 		}

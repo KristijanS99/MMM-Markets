@@ -59,3 +59,27 @@ test("when a reload fails the expired history is still given", async () => {
 	assert.equal(await cache.getOrLoad("k", async () => { throw new Error("down"); }), "old");
 	assert.equal(await cache.getOrLoad("k", async () => "new"), "new");
 });
+
+test("loads of the same key at the same time share one call", async () => {
+	const cache = createHistoryCache({ now: fakeClock().now });
+	let loads = 0;
+	let finish;
+	const load = () => { loads += 1; return new Promise((resolve) => { finish = resolve; }); };
+	const a = cache.getOrLoad("k", load);
+	const b = cache.getOrLoad("k", load);
+	finish("v");
+	assert.deepEqual(await Promise.all([a, b]), ["v", "v"]);
+	assert.equal(loads, 1);
+});
+
+test("a failed shared load is dropped so that the next call tries again", async () => {
+	const cache = createHistoryCache({ now: fakeClock().now });
+	let loads = 0;
+	const failing = async () => { loads += 1; throw new Error("down"); };
+	await Promise.all([
+		assert.rejects(cache.getOrLoad("k", failing), /down/),
+		assert.rejects(cache.getOrLoad("k", failing), /down/)
+	]);
+	assert.equal(loads, 1);
+	assert.equal(await cache.getOrLoad("k", async () => "ok"), "ok");
+});
