@@ -1,0 +1,42 @@
+{
+  "name": "mmm-markets",
+  "version": "0.1.0",
+  "description": "MagicMirror² module showing stocks and currencies with quiet line charts.",
+  "type": "commonjs",
+  "main": "MMM-Markets.js",
+  "scripts": {
+    "lint": "eslint .",
+    "test": "node --test \"test/**/*.test.js\""
+  },
+  "keywords": [
+    "MagicMirror",
+    "MagicMirror²",
+    "MagicMirror module",
+    "smart mirror",
+    "stocks",
+    "stock ticker",
+    "currencies",
+    "forex",
+    "exchange rates",
+    "charts",
+    "sparkline"
+  ],
+  "author": "Kristijan Stefanoski",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KristijanS99/MMM-Markets.git"
+  },
+  "bugs": {
+    "url": "https://github.com/KristijanS99/MMM-Markets/issues"
+  },
+  "homepage": "https://github.com/KristijanS99/MMM-Markets#readme",
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0"
+  }
+}
