@@ -32,7 +32,7 @@ Module.register("MMM-Markets", {
 	},
 
 	getStyles () {
-		return ["MMM-Markets.css"];
+		return [this.file("css/MMM-Markets.css")];
 	},
 
 	getTranslations () {
