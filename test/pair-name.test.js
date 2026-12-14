@@ -37,6 +37,8 @@ test("an unknown, placeholder or malformed pair has no name", () => {
 test("an unusable locale falls back to English", () => {
 	assert.equal(core.pairName("EUR/USD", "not a locale!"), "Euro / US Dollar");
 	assert.equal(core.pairName("EUR/USD", undefined), "Euro / US Dollar");
+	// Well-formed, but no language Intl knows: English, not the system's language.
+	assert.equal(core.pairName("EUR/USD", "xx"), "Euro / US Dollar");
 });
 
 const time = Date.now();
