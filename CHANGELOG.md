@@ -14,7 +14,7 @@ All notable changes to this project are documented in this file. The format foll
 - The footer credits the data shown ("Data: Tiingo", "Data: Alpha Vantage", "Rates: ECB").
 - Market hours of the US regular session, computed in New York time (no holiday calendar).
 - Every request ends after 10 seconds; no URL, header or key is ever logged or shown.
-- A currency pair without a configured `name` is named after its currencies in the mirror's language ("Euro · US Dollar"), so its row is as tall as a named stock's.
+- A currency pair without a configured `name` is named after its currencies in the mirror's language ("Euro / US Dollar"), so its row is as tall as a named stock's.
 - Every CSS class the module creates starts with `mkt-`; the root is `mmm-markets`.
 - Screen readers hear a change's direction as a word ("up", "down").
 - Integration tests against the real sources (`node --run test:integration`), reading keys from the environment or a gitignored `.env`; they run weekly and on demand on GitHub, never for pull requests.

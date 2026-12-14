@@ -41,15 +41,17 @@ const fakeDocument = {
 
 /**
  * Loads the module's definition.
+ * @param {object} [mmConfig] MagicMirror²'s own config (the global `config`).
  * @returns {object} What the module passes to `Module.register`.
  */
-function loadDefinition () {
+function loadDefinition (mmConfig) {
 	let definition;
 	const code = fs.readFileSync(path.join(__dirname, "..", "MMM-Markets.js"), "utf8");
 	vm.runInNewContext(code, {
 		Module: { register: (name, def) => { definition = def; } },
 		Log: { info () {}, error () {} },
 		MarketsCore,
+		config: mmConfig,
 		document: fakeDocument,
 		Date: { now: () => Date.now() },
 		setTimeout: (...args) => setTimeout(...args),
@@ -63,10 +65,11 @@ function loadDefinition () {
 /**
  * A started module instance whose socket notifications are recorded.
  * @param {object} [config] Config over the defaults.
+ * @param {object} [mmConfig] MagicMirror²'s own config (the global `config`).
  * @returns {object} The instance, with `sent` holding what it sent.
  */
-function createInstance (config = {}) {
-	const def = loadDefinition();
+function createInstance (config = {}, mmConfig = undefined) {
+	const def = loadDefinition(mmConfig);
 	const instance = Object.create(def);
 	Object.assign(instance, {
 		name: "MMM-Markets",
