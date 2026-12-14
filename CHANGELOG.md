@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-14
+
 ### Added
 
 - A module for MagicMirror² 2.38 and later with three layouts (`rows`, `tiles`, `featured`) and two colour modes (`soft`, `mono`).
@@ -18,3 +20,6 @@ All notable changes to this project are documented in this file. The format foll
 - Every CSS class the module creates starts with `mkt-`; the root is `mmm-markets`.
 - Screen readers hear a change's direction as a word ("up", "down").
 - Integration tests against the real sources (`node --run test:integration`), reading keys from the environment or a gitignored `.env`; they run weekly and on demand on GitHub, never for pull requests.
+
+[Unreleased]: https://github.com/KristijanS99/MMM-Markets/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/KristijanS99/MMM-Markets/releases/tag/v1.0.0
