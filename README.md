@@ -2,9 +2,13 @@
 
 A [MagicMirror²](https://magicmirror.builders) module that shows stocks and currencies with quiet line charts, in three layouts.
 
-![Rows, tiles and featured layouts](screenshots/screenshot.png)
+![MMM-Markets on a mirror: three stocks and two currency pairs with 30-day charts, live prices from Tiingo and the ECB](screenshots/screenshot.png)
 
-> **Status:** early version with live prices: exchange rates from the European Central Bank (no key needed) and stocks with your own free [Tiingo](https://www.tiingo.com) or [Alpha Vantage](https://www.alphavantage.co) key. See [Data sources and terms](#data-sources-and-terms). The screenshot uses the demo (`provider: "demo"`).
+Exchange rates come from the European Central Bank (no key needed); stocks need your own free [Tiingo](https://www.tiingo.com) or [Alpha Vantage](https://www.alphavantage.co) key. See [Data sources and terms](#data-sources-and-terms).
+
+The three layouts, `rows`, `tiles` and `featured`, shown with made-up prices (`provider: "demo"`):
+
+![Rows, tiles and featured layouts with demo prices](screenshots/layouts.png)
 
 ## Install
 
@@ -58,7 +62,7 @@ Without a key, currencies show live rates and every stock shows "Needs an API ke
 | `alphaVantageKey` | none | **Secret.** Your own Alpha Vantage API key, for stocks. |
 | `stockProvider` | automatic | `"tiingo"`, `"alphavantage"` or `"demo"`. Left out: Tiingo when `tiingoKey` is set, else Alpha Vantage when `alphaVantageKey` is set; with no key each stock shows "Needs an API key". |
 | `currencyProvider` | `"frankfurter"` | `"frankfurter"`: the European Central Bank's daily reference rates, no key. `"demo"`: made-up rates. |
-| `provider` | none | `"demo"`: made-up prices for everything, no network (the screenshots use it). Leave it out for real prices. |
+| `provider` | none | `"demo"`: made-up prices for everything, no network (the layouts picture uses it). Leave it out for real prices. |
 | `demoState` | `"live"` | With the demo, the state to show: `"live"`, `"loading"`, `"closed"`, `"stale"`, `"offline"` or `"connection-lost"`. The symbol `UNKNOWN` shows how an unknown symbol looks. |
 
 The options are also described in [`config.schema.json`](config.schema.json).
