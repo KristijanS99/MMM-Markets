@@ -158,7 +158,9 @@ Module.register("MMM-Markets", {
 		return {
 			symbol: entry.symbol,
 			type: entry.type,
-			name: entry.name || (quote && quote.name) || "",
+			// A pair with no name of its own is named after its currencies, so that
+			// its row is as tall as a named stock's.
+			name: entry.name || (quote && quote.name) || (entry.type === "currency" ? MarketsCore.pairName(entry.symbol, this.formatOptions().locale) : ""),
 			status: item ? item.status : "pending",
 			source: item ? item.source : undefined,
 			quote,
