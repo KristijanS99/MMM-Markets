@@ -50,7 +50,7 @@ Without a key, currencies show live rates and every stock shows "Needs an API ke
 | --- | --- | --- |
 | `layout` | `"rows"` | `"rows"`: one line per symbol. `"tiles"`: a grid of cards. `"featured"`: one symbol large with a 30-day chart, rotating through the list, the others in a compact list below. |
 | `colors` | `"soft"` | `"soft"`: rises in soft green, falls in soft red. `"mono"`: no colour; arrows show the direction and falling lines are dashed. |
-| `symbols` | five examples | The list to show. Each entry has `symbol` (a ticker such as `"AAPL"`, or a pair such as `"EUR/USD"`), an optional `name`, and `type`: `"stock"` or `"currency"`. |
+| `symbols` | five examples | The list to show. Each entry has `symbol` (a ticker such as `"AAPL"`, or a pair such as `"EUR/USD"`), an optional `name` (a currency pair without one is named after its currencies in the mirror's language, such as "Euro / US Dollar"), and `type`: `"stock"` or `"currency"`. |
 | `updateInterval` | `300000` | Milliseconds between price updates. |
 | `rotateInterval` | `15000` | Milliseconds each symbol stays in front in the featured layout. |
 | `showFooter` | `true` | Shows the market state and the time of the last update. |

@@ -152,13 +152,22 @@ Module.register("MMM-Markets", {
 		return { locale: mm.locale || mm.language || "en-GB", hour12: mm.timeFormat === 12 };
 	},
 
+	// Names follow the mirror's language: MagicMirror²'s sample config keeps
+	// locale "en-US" when only the language is changed.
+	nameLanguage () {
+		const mm = globalThis.config || {};
+		return mm.language || mm.locale || "en";
+	},
+
 	view (entry) {
 		const item = this.items.get(`${entry.type}:${entry.symbol}`);
 		const quote = item && item.status === "ok" ? item.quote : null;
 		return {
 			symbol: entry.symbol,
 			type: entry.type,
-			name: entry.name || (quote && quote.name) || "",
+			// A pair with no name of its own is named after its currencies, so that
+			// its row is as tall as a named stock's.
+			name: entry.name || (quote && quote.name) || (entry.type === "currency" ? MarketsCore.pairName(entry.symbol, this.nameLanguage()) : ""),
 			status: item ? item.status : "pending",
 			source: item ? item.source : undefined,
 			quote,

@@ -29,7 +29,7 @@
 						"required": ["symbol"],
 						"properties": {
 							"symbol": { "description": "A ticker such as \"AAPL\" or a currency pair such as \"EUR/USD\".", "type": "string", "minLength": 1 },
-							"name": { "description": "A name shown under the symbol.", "type": "string" },
+							"name": { "description": "A name shown under the symbol. A currency pair without one is named after its currencies, such as \"Euro / US Dollar\".", "type": "string" },
 							"type": { "description": "\"stock\" for a ticker, \"currency\" for a currency pair; it chooses the provider and how the price is shown.", "type": "string", "enum": ["stock", "currency"], "default": "stock" }
 						}
 					}
