@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file. The format foll
 ### Added
 
 - A troubleshooting section in the README: what each message on the mirror means and what to do.
+- Community translations: a language is `translations/<code>.json` plus its code in `LANGUAGES` in `MMM-Markets.js`; a unit test checks its keys and placeholders against English, and a language without a file shows English ([Translations](CONTRIBUTING.md#translations)).
 
 ## [1.0.0] - 2026-12-14
 

@@ -172,6 +172,7 @@ On GitHub, the integration tests run weekly and on demand (the `Integration` wor
 - Bugs and questions about this module: [open an issue](https://github.com/KristijanS99/MMM-Markets/issues/new/choose). Remove your keys from anything you paste.
 - Security problems: report them privately, as described in [SECURITY.md](SECURITY.md).
 - Pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+- Translations are welcome too: the module ships in English, and adding a language is one file plus one line ([how](CONTRIBUTING.md#translations)).
 
 ## License
 
