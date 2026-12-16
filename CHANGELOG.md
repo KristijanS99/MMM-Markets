@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-16
+
 ### Added
 
 - A troubleshooting section in the README: what each message on the mirror means and what to do.
@@ -32,5 +34,6 @@ All notable changes to this project are documented in this file. The format foll
 - Screen readers hear a change's direction as a word ("up", "down").
 - Integration tests against the real sources (`node --run test:integration`), reading keys from the environment or a gitignored `.env`; they run weekly and on demand on GitHub, never for pull requests.
 
-[Unreleased]: https://github.com/KristijanS99/MMM-Markets/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/KristijanS99/MMM-Markets/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/KristijanS99/MMM-Markets/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/KristijanS99/MMM-Markets/releases/tag/v1.0.0
