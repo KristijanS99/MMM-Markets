@@ -61,7 +61,7 @@ To try a change on a mirror, put your checkout in `~/MagicMirror/modules/MMM-Mar
 
 Translations are welcome by pull request. To add a language:
 
-1. Copy [`translations/en.json`](translations/en.json) to `translations/<code>.json`, where `<code>` is MagicMirror²'s code for the language, in lowercase: the value of `language` in its `config.js`, like `de`, `fr`, `pt-br` or `zh-cn`.
+1. Copy [`translations/en.json`](translations/en.json) to `translations/<code>.json`, where `<code>` is MagicMirror²'s code for the language, in lowercase: the value of `language` in its `config.js`, like `de`, `fr`, `pt-br` or `zh-cn`. Use the exact code: `pt` does not cover a mirror set to `pt-br`, because MagicMirror² does no prefix matching.
 2. Translate the texts (the values), not the keys. Keep every `{placeholder}`, like `{when}` or `{sources}`, exactly as written; you may move it within the text.
 3. Add the code to the `LANGUAGES` line near the top of [`MMM-Markets.js`](MMM-Markets.js), after `"en"`: `const LANGUAGES = ["en", "de"];`.
 4. Run `node --run test`. It fails if a key is missing or extra, a placeholder differs from `en.json`, or a file and `LANGUAGES` disagree.
@@ -72,7 +72,7 @@ What you don't need to translate:
 - Numbers, prices, times and weekdays are formatted in the mirror's `locale` by the browser.
 - Symbols, the names you give in `symbols`, and the names of the data sources (Tiingo, Alpha Vantage, ECB) stay as they are.
 
-A language without a file shows English: MagicMirror² falls back to the first language the module registers, which is English. When English gets a new text, the test asks every translation for it; the pull request that adds the text adds it to each translation too (in English, if nobody can translate it yet), and translators are welcome to improve it later.
+A language that isn't registered shows English: MagicMirror² falls back to the first language the module registers, which is English. When English gets a new text, the test asks every translation for it; the pull request that adds the text adds it to each translation too (in English, if nobody can translate it yet), and translators are welcome to improve it later.
 
 ## Pull requests
 
