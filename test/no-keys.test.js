@@ -6,19 +6,27 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
-const { readFileSync } = require("node:fs");
+const { existsSync, readFileSync } = require("node:fs");
 const path = require("node:path");
 
 /*
- * The rule: one of the key names, an optional closing quote, then `:` or
- * `=`, optional spaces or tabs (never a line break, so an empty
- * `TIINGO_KEY=` does not read the next line) and an opening quote, then 12
- * or more letters and digits in a row. Placeholders pass because they are empty, start with `$`
- * (`${{ secrets.… }}`, `${KEY}`) or `…`, or break the run with a hyphen
- * (`your-tiingo-token`, the tests' fake keys). Prose that merely mentions a
- * name has no `:` or `=` after it.
+ * The rule, in two forms:
+ * - a key name (`tiingoKey`, `alphaVantageKey`, `TIINGO_KEY`,
+ *   `TIINGO_API_KEY`, `ALPHAVANTAGE_KEY`, `ALPHA_VANTAGE_KEY`, `apikey`,
+ *   `token`, any case), an optional closing quote, `:` or `=`, optional
+ *   spaces or tabs and an opening quote, then the value;
+ * - `Token ` (Tiingo's Authorization header), then the value.
+ * The value is 12 or more letters and digits in a row with at least one
+ * digit, as every real Tiingo or Alpha Vantage key has.
+ *
+ * Spaces never include a line break, so an empty `TIINGO_KEY=` does not read
+ * the next line. Placeholders pass because they are empty, start with `$`
+ * (`${{ secrets.… }}`, `${KEY}`) or `…`, break the run with a hyphen
+ * (`your-tiingo-token`, the tests' fake keys) or hold no digit (identifiers
+ * like `tiingoKeyFromEnv`, `YOURALPHAVANTAGEKEY`). Prose that merely
+ * mentions a name has no `:` or `=` after it.
  */
-const KEY_NEXT_TO_NAME = /(?:tiingoKey|alphaVantageKey|TIINGO_KEY|ALPHAVANTAGE_KEY|apikey)["'`]?[ \t]*[:=][ \t]*["'`]?[A-Za-z0-9]{12,}/i;
+const KEY_NEXT_TO_NAME = /(?:tiingoKey|alphaVantageKey|TIINGO(?:_API)?_KEY|ALPHA_?VANTAGE(?:_API)?_KEY|apikey|token)["'`]?[ \t]*[:=][ \t]*["'`]?(?=[A-Za-z]*\d)[A-Za-z0-9]{12,}|Token[ \t]+(?=[A-Za-z]*\d)[A-Za-z0-9]{12,}/i;
 
 /**
  * Whether a text holds a key-shaped value next to a key's name.
@@ -39,7 +47,11 @@ test("a key-shaped value next to a key's name is found", () => {
 		`TIINGO_KEY=${tiingoLike}`,
 		`export ALPHAVANTAGE_KEY="${alphaLike}"`,
 		`https://www.alphavantage.co/query?symbol=IBM&apikey=${alphaLike}`,
-		`url?apiKey=${alphaLike}`
+		`url?apiKey=${alphaLike}`,
+		`https://api.tiingo.com/iex/?tickers=AAPL&token=${tiingoLike}`,
+		`Authorization: Token ${tiingoLike}`,
+		`TIINGO_API_KEY=${tiingoLike}`,
+		`ALPHA_VANTAGE_KEY=${alphaLike}`
 	]) {
 		assert.equal(holdsKey(text), true, text);
 	}
@@ -58,7 +70,10 @@ test("placeholders and mentions pass", () => {
 		"tiingoKey: \"tiingo-test-key-123\"",
 		"set tiingoKey or alphaVantageKey (see the README)",
 		"tiingoKey?: string, alphaVantageKey?: string",
-		`uses: actions/checkout@${tiingoLike} # v7`
+		`uses: actions/checkout@${tiingoLike} # v7`,
+		"tiingoKey: tiingoKeyFromEnv,",
+		"apiKey: providerApiKey",
+		"ALPHAVANTAGE_KEY=YOURALPHAVANTAGEKEY"
 	]) {
 		assert.equal(holdsKey(text), false, text);
 	}
@@ -68,7 +83,11 @@ test("no tracked file holds a key", () => {
 	const root = path.join(__dirname, "..");
 	const files = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean);
 	assert.ok(files.length > 0, "git ls-files listed no files");
-	// Only names are reported, never the matching text.
-	const offenders = files.filter((file) => holdsKey(readFileSync(path.join(root, file), "latin1")));
+	// A tracked file deleted in the working tree has nothing to read. Only
+	// names are reported, never the matching text.
+	const offenders = files
+		.map((file) => path.join(root, file))
+		.filter((file) => existsSync(file) && holdsKey(readFileSync(file, "latin1")))
+		.map((file) => path.relative(root, file));
 	assert.deepEqual(offenders, [], `These files look like they hold an API key: ${offenders.join(", ")}`);
 });
