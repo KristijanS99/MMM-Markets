@@ -71,6 +71,27 @@ test("rows", async ({ page }) => {
 	await matchesReference(module, "rows.png");
 });
 
+test("rows in a narrow region: nothing sticks out of a row", async ({ page }) => {
+	const module = page.locator(".mmm-markets.mkt-rows");
+	for (const width of ["15.6rem", "14rem", "12rem", "10rem"]) {
+		await module.evaluate((node, w) => { node.style.width = w; }, width);
+		const sticking = await module.evaluate((node) => {
+			const out = [];
+			for (const row of node.querySelectorAll(".mkt-row")) {
+				const box = row.getBoundingClientRect();
+				if (row.scrollWidth > row.clientWidth) out.push(`${row.textContent}: the row scrolls`);
+				for (const cell of row.children) {
+					const r = cell.getBoundingClientRect();
+					if (r.left < box.left - 0.5 || r.right > box.right + 0.5) out.push(`${row.textContent}: ${cell.className} sticks out`);
+					if (cell.scrollWidth > cell.clientWidth && getComputedStyle(cell).textOverflow !== "ellipsis") out.push(`${row.textContent}: ${cell.className} overflows`);
+				}
+			}
+			return out;
+		});
+		expect(sticking, `at ${width}`).toEqual([]);
+	}
+});
+
 test("tiles", async ({ page }) => {
 	const module = page.locator(".mmm-markets.mkt-tiles");
 	await expect(module.locator(".mkt-sym")).toHaveText(TILE_SYMBOLS);

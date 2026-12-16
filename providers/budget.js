@@ -20,7 +20,7 @@ const WINDOWS = {
 /**
  * Creates a budget.
  * @param {{source: string, limits: {per: "hour"|"day", limit: number}[], now?: () => number}} options The source's name, its limits and the clock.
- * @returns {{take: () => void, exhaust: (per?: string) => void, remaining: (per: string) => number}} The budget.
+ * @returns {{take: (options?: {keep?: object}) => void, exhaust: (per?: string) => void, remaining: (per: string) => number}} The budget.
  */
 function createBudget ({ source, limits, now = Date.now }) {
 	const counters = limits.map(({ per, limit }) => ({ per, limit, window: null, used: 0 }));
@@ -35,10 +35,17 @@ function createBudget ({ source, limits, now = Date.now }) {
 	};
 
 	return {
-		/** Spends one request, or throws a RateLimitedError when a limit is reached. */
-		take () {
+		/**
+		 * Spends one request, or throws a RateLimitedError when a limit is
+		 * reached. `keep` leaves units of a window for other requests: with
+		 * `{ hour: 6 }` the request is refused once only 6 of the hour are left.
+		 * @param {{keep?: {hour?: number, day?: number}}} [options] Units to leave per window.
+		 */
+		take ({ keep = {} } = {}) {
 			const full = counters.map(current).find((c) => c.used >= c.limit);
 			if (full) throw new RateLimitedError(`${source}: the ${full.limit} requests a ${full.per} are used up.`, source);
+			const kept = counters.find((c) => c.used >= c.limit - (keep[c.per] || 0));
+			if (kept) throw new RateLimitedError(`${source}: the last ${keep[kept.per]} requests of the ${kept.per} are kept for other requests.`, source);
 			for (const c of counters) c.used += 1;
 		},
 		/**
