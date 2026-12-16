@@ -1,0 +1,46 @@
+/**
+ * The browser test (test-e2e/): this module in a real MagicMirror²,
+ * opened in Chromium. Runs in CI only (.github/workflows/e2e.yml), where
+ * test-e2e/setup-magicmirror.sh installs MagicMirror² into MM_DIR.
+ */
+const { defineConfig } = require("@playwright/test");
+
+const mmDir = process.env.MM_DIR;
+
+module.exports = defineConfig({
+	testDir: "test-e2e",
+	// The reference images, one per layout, generated in CI.
+	snapshotPathTemplate: "{testDir}/screenshots/{arg}{ext}",
+	// A missing or changed reference image fails; the new one is written to
+	// test-results/ as <name>-actual.png.
+	updateSnapshots: "none",
+	forbidOnly: true,
+	retries: 0,
+	workers: 1,
+	timeout: 60 * 1000,
+	reporter: [["list"]],
+	expect: {
+		toHaveScreenshot: { animations: "disabled", caret: "hide" }
+	},
+	use: {
+		baseURL: "http://localhost:8080",
+		browserName: "chromium",
+		viewport: { width: 1280, height: 800 },
+		deviceScaleFactor: 1,
+		locale: "en-GB",
+		timezoneId: "UTC",
+		colorScheme: "dark",
+		trace: "retain-on-failure"
+	},
+	webServer: mmDir
+		? {
+			command: "node serveronly",
+			cwd: mmDir,
+			url: "http://localhost:8080",
+			reuseExistingServer: false,
+			timeout: 60 * 1000,
+			stdout: "pipe",
+			stderr: "pipe"
+		}
+		: undefined
+});

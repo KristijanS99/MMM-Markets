@@ -8,6 +8,7 @@
     "lint": "eslint .",
     "test": "node --test \"test/**/*.test.js\"",
     "test:integration": "node --test \"test-integration/**/*.test.js\"",
+    "test:e2e": "playwright test",
     "fixtures:record": "node scripts/record-fixtures.js",
     "fixtures:check": "node scripts/check-fixtures.js"
   },
@@ -39,6 +40,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
     "eslint": "^10.16.0",
     "globals": "^17.15.0"
   }
