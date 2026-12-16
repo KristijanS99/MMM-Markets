@@ -1,0 +1,13 @@
+{
+	"source": "frankfurter",
+	"recordedAt": "2026-12-16T20:15:33.114Z",
+	"request": "GET /v2/providers/ecb/rates?from=2026-11-16&base=EUR&quotes=ABC",
+	"status": 422,
+	"headers": {
+		"content-type": "application/json; charset=utf-8"
+	},
+	"body": {
+		"status": 422,
+		"message": "invalid currency: ABC"
+	}
+}

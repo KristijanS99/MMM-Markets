@@ -1,0 +1,10 @@
+{
+	"source": "tiingo",
+	"recordedAt": "2026-12-16T20:15:33.114Z",
+	"request": "GET /iex/?tickers=zzzqxv",
+	"status": 200,
+	"headers": {
+		"content-type": "application/json"
+	},
+	"body": []
+}
