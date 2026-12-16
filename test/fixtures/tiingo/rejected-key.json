@@ -1,0 +1,12 @@
+{
+	"source": "tiingo",
+	"recordedAt": "2026-12-16T20:15:33.114Z",
+	"request": "GET /iex/?tickers=aapl",
+	"status": 403,
+	"headers": {
+		"content-type": "application/json"
+	},
+	"body": {
+		"detail": "Invalid token."
+	}
+}

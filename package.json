@@ -7,7 +7,9 @@
   "scripts": {
     "lint": "eslint .",
     "test": "node --test \"test/**/*.test.js\"",
-    "test:integration": "node --test \"test-integration/**/*.test.js\""
+    "test:integration": "node --test \"test-integration/**/*.test.js\"",
+    "fixtures:record": "node scripts/record-fixtures.js",
+    "fixtures:check": "node scripts/check-fixtures.js"
   },
   "keywords": [
     "MagicMirror",

@@ -108,7 +108,7 @@ node --run test              # unit tests: no network, no keys
 node --run test:integration  # integration tests: the real price sources
 ```
 
-The unit tests (`test/`) never touch the network. The integration tests (`test-integration/`) ask the real sources and check the answers' shape and sanity, not exact prices. **They spend real API requests:** up to 12 of your Tiingo key's 50 an hour and one of Alpha Vantage's 25 a day (Frankfurter needs no key). They read `TIINGO_KEY` and `ALPHAVANTAGE_KEY` from the environment, or from a `.env` file in the repository root: copy [`.env.example`](.env.example) to `.env` (it is gitignored) and fill in your own keys. A source whose key is missing is skipped; Frankfurter always runs.
+The unit tests (`test/`) never touch the network; they also replay real answers of the sources, recorded with made-up prices (see [`test/fixtures/`](test/fixtures/README.md)). The integration tests (`test-integration/`) ask the real sources and check the answers' shape and sanity, not exact prices. **They spend real API requests:** up to 12 of your Tiingo key's 50 an hour and one of Alpha Vantage's 25 a day (Frankfurter needs no key). They read `TIINGO_KEY` and `ALPHAVANTAGE_KEY` from the environment, or from a `.env` file in the repository root: copy [`.env.example`](.env.example) to `.env` (it is gitignored) and fill in your own keys. A source whose key is missing is skipped; Frankfurter always runs.
 
 On GitHub, the integration tests run weekly and on demand (the `Integration` workflow), with the keys as repository secrets; they never run for pull requests.
 

@@ -1,0 +1,49 @@
+{
+	"source": "tiingo",
+	"recordedAt": "2026-12-16T20:15:33.114Z",
+	"request": "GET /iex/?tickers=aapl,brk-b",
+	"status": 200,
+	"headers": {
+		"content-type": "application/json"
+	},
+	"body": [
+		{
+			"ticker": "AAPL",
+			"timestamp": "2026-12-16T15:15:32.583126552-05:00",
+			"lastSaleTimestamp": null,
+			"quoteTimestamp": null,
+			"open": 152.79,
+			"high": 154.052,
+			"low": 152.48,
+			"mid": 153.717,
+			"tngoLast": 153.717,
+			"last": null,
+			"lastSize": null,
+			"bidSize": null,
+			"bidPrice": null,
+			"askPrice": null,
+			"askSize": null,
+			"prevClose": 154.61,
+			"volume": 6044851
+		},
+		{
+			"ticker": "BRK-B",
+			"timestamp": "2026-12-16T15:15:32.463299828-05:00",
+			"lastSaleTimestamp": null,
+			"quoteTimestamp": null,
+			"open": 309.77,
+			"high": 312.81,
+			"low": 303.9,
+			"mid": 306.9,
+			"tngoLast": 306.85,
+			"last": null,
+			"lastSize": null,
+			"bidSize": null,
+			"bidPrice": null,
+			"askPrice": null,
+			"askSize": null,
+			"prevClose": 304.98,
+			"volume": 1147169
+		}
+	]
+}

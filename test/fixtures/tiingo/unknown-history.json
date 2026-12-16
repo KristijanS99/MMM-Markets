@@ -1,0 +1,12 @@
+{
+	"source": "tiingo",
+	"recordedAt": "2026-12-16T20:15:33.114Z",
+	"request": "GET /tiingo/daily/zzzqxv/prices?startDate=2026-11-16",
+	"status": 404,
+	"headers": {
+		"content-type": "application/json"
+	},
+	"body": {
+		"detail": "Error: Ticker 'ZZZQXV' not found"
+	}
+}
