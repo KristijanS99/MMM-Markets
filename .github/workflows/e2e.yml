@@ -55,7 +55,7 @@ jobs:
   # MagicMirror²'s newest release: errors and rendering, not pixels.
   e2e-latest:
     name: e2e (newest MagicMirror²)
-    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
