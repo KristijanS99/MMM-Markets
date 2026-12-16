@@ -99,6 +99,61 @@ The module's helper sends the key only to its source (Tiingo in a request header
 
 Prices may be delayed, end-of-day or wrong. Nothing this module shows is investment advice. MMM-Markets is not affiliated with, or endorsed by, the European Central Bank, Frankfurter, Tiingo or Alpha Vantage.
 
+## Troubleshooting
+
+What each message on the mirror means, and what to do about it. After you change `config.js`, restart MagicMirror² so that the module reads it again.
+
+### "Needs an API key"
+
+A stock shows "Needs an API key" when the stock source has no key: neither key is set, or `stockProvider` names a source whose key is empty (currencies need no key). Get a free key (see [Data sources and terms](#data-sources-and-terms)), put it in the module's config and restart MagicMirror².
+
+### "Tiingo rejected the key" or "Alpha Vantage rejected the key"
+
+The source refused the key: it is mistyped, has quotes in it, or was regenerated in your account. Copy the key again from your Tiingo or Alpha Vantage account and restart MagicMirror². After a rejection the module does not try a Tiingo key again for an hour, so a restart is the quick way to try a fixed one.
+
+**A wrong Alpha Vantage key may not say so.** Alpha Vantage may answer a wrong key with the same "Invalid API call" error it uses for an unknown symbol, and the module can only tell them apart when the error mentions the key. So with a wrong Alpha Vantage key your stocks may show "Unknown symbol" instead. If every stock says "Unknown symbol", check the key first.
+
+### "Rate limit reached"
+
+The source's free plan is used up for now. Stocks that already have a price keep it; stocks that have not loaded yet show "Rate limit reached" until the limit resets:
+
+- **Tiingo:** at the start of the next hour (the plan allows 50 requests an hour), or at midnight UTC when the 1,000 a day are used up. This mostly happens in the first hour with a long list of stocks, when every history loads at once.
+- **Alpha Vantage:** at midnight UTC (the plan allows 25 requests a day). Keep the list under 25 stocks. If Alpha Vantage only says the requests came too close together, the next update tries again.
+
+The module counts its requests in memory, so a restart of MagicMirror² starts the count afresh, but the source keeps its own count. A second module instance with the same key, another app using the key, or many restarts in one hour (Tiingo) or one day (Alpha Vantage) can use it up.
+
+### "Unknown symbol"
+
+The source does not know the symbol. Check the spelling and the `type`:
+
+- Stocks are US tickers such as `"AAPL"` or `"BRK.B"`, with `type: "stock"`. Tiingo's free plan covers US stocks only.
+- Currencies are pairs of the ECB's currencies such as `"EUR/USD"`, with `type: "currency"`.
+- With Alpha Vantage, a wrong key can look like this too (see above).
+
+The module asks about an unknown symbol again only after a while (6 hours with Tiingo, the next day with Alpha Vantage, 1 hour for a currency pair), or after a restart.
+
+### "Not available"
+
+Something else went wrong with that symbol, such as an answer the module could not read. The MagicMirror² log has a line with the reason (see [Log lines](#log-lines)). The module tries again at every update.
+
+### Old prices or no connection
+
+- **"Can't reach the price source. Trying again in …"** in place of the list: the module could not reach the price sources before it had any prices. Check the mirror's internet connection; it tries again at every update.
+- **"No connection · last prices"** in the footer: the connection was lost after prices had loaded. The last prices stay on screen, and the footer goes back to normal at the first update that gets through.
+- **Prices drawn dimmer than the others** are old. Stocks while the market is open: older than 15 minutes (or three updates, if `updateInterval` is longer). Alpha Vantage stocks and stocks while the market is closed: older than 4 days. Currencies: older than 5 days. Usually the source has not sent a newer price yet; if it lasts, look in the log.
+- **"Last price …"** in the footer is normal while the market is closed and always with Alpha Vantage, whose free plan gives closing prices only. It says when the shown prices are from.
+
+### "Market open" on a US market holiday
+
+The module knows the US regular session (09:30 to 16:00 New York time, Monday to Friday) but has no holiday calendar. On a market holiday the footer says "Market open" and the prices show as old. Nothing is wrong; it is normal again on the next trading day.
+
+### Log lines
+
+- **The module's helper** logs to MagicMirror²'s own log: the terminal where you started MagicMirror², or `pm2 logs` if you run it with pm2. Its lines contain `MMM-Markets:`, for example `MMM-Markets: Tiingo rejected the key. Check the key in the module's config.` A missing key, a rejected key and a rate limit are logged once, not at every update; restart MagicMirror² to see them again. The log never holds your key.
+- **The page** logs to the browser console. The easiest way to see it: open the mirror's address (`http://localhost:8080` on the mirror, or its network address if MagicMirror² accepts other machines) in a desktop browser, press F12 and look at the Console tab for lines about MMM-Markets.
+
+When you ask for help, paste these lines into the issue, with your keys removed from anything else you paste.
+
 ## Development
 
 ```bash
