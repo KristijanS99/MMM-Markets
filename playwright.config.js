@@ -11,9 +11,10 @@ module.exports = defineConfig({
 	testDir: "test-e2e",
 	// The reference images, one per layout, generated in CI.
 	snapshotPathTemplate: "{testDir}/screenshots/{arg}{ext}",
-	// A missing or changed reference image fails; the new one is written to
-	// test-results/ as <name>-actual.png.
-	updateSnapshots: "none",
+	// A missing or changed reference image fails the test. A missing one is
+	// written to test-e2e/screenshots/, a changed one to test-results/ as
+	// <name>-actual.png (with -expected and -diff).
+	updateSnapshots: "missing",
 	forbidOnly: true,
 	retries: 0,
 	workers: 1,

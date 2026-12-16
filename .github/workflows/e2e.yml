@@ -40,6 +40,9 @@ jobs:
         if: failure()
         run: |
           mkdir -p "$RUNNER_TEMP/e2e-screenshots/new"
+          git ls-files --others --exclude-standard test-e2e/screenshots | while read -r file; do
+            cp "$file" "$RUNNER_TEMP/e2e-screenshots/new/"
+          done
           find test-results -name '*-actual.png' | while read -r file; do
             cp "$file" "$RUNNER_TEMP/e2e-screenshots/new/$(basename "$file" -actual.png).png"
           done
