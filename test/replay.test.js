@@ -79,21 +79,18 @@ test("Tiingo, recorded: a wrong key is a rejected key", async () => {
 
 const av = {
 	daily: recording("alphavantage", "daily"),
-	fakeKey: recording("alphavantage", "fake-key")
+	unknown: recording("alphavantage", "unknown-symbol")
 };
 const avProvider = (fetch, rec) => createAlphaVantageProvider({ key: "AV-TEST-KEY-456", fetch, now: at(rec) });
-const avFunction = (rec) => (url) => {
-	const params = new URL(url).searchParams;
-	const recorded = new URL(`https://x${rec.request.slice(4)}`).searchParams;
-	return params.get("function") === recorded.get("function") && params.get("symbol") === recorded.get("symbol");
-};
 
 test("Alpha Vantage, recorded: IBM's latest close, the one before and ~30 days, from one request", async () => {
-	const fetch = replay([[avFunction(av.daily), av.daily]]);
+	const fetch = replay([[(url) => `GET ${asked(url)}` === `${av.daily.request}&outputsize=compact`, av.daily]]);
 	const p = avProvider(fetch, av.daily);
 	const q = await p.quote("IBM", "stock");
 	const h = await p.history("IBM", "stock");
-	assert.equal(fetch.calls.length, 1);
+	// The demo key answers only the documentation's example, which leaves
+	// out outputsize (compact is the default): the provider's one addition.
+	assert.deepEqual(fetch.urls.map(asked), [`${av.daily.request.slice(4)}&outputsize=compact`], "the provider asks what was recorded, plus outputsize=compact");
 	const series = Object.entries(av.daily.body["Time Series (Daily)"]).sort(([a], [b]) => a.localeCompare(b));
 	const [lastDate, last] = series.at(-1);
 	assert.equal(q.symbol, "IBM");
@@ -107,15 +104,10 @@ test("Alpha Vantage, recorded: IBM's latest close, the one before and ~30 days, 
 	assert.ok(h[0].t >= Date.parse(av.daily.recordedAt) - 30 * DAY);
 });
 
-test("Alpha Vantage, recorded: a made-up key on the documentation's example still gets the series", async () => {
-	// Alpha Vantage does not reject a made-up key for IBM, so its rejected-key
-	// answer could not be recorded; the hand-written "Error Message" tests in
-	// alphavantage.test.js cover it. This recording shows the weekly
-	// comparison if Alpha Vantage starts rejecting such keys.
-	const fetch = replay([[avFunction(av.fakeKey), av.fakeKey]]);
-	const q = await avProvider(fetch, av.fakeKey).quote("IBM", "stock");
-	assert.equal(q.symbol, "IBM");
-	assert.equal(q.endOfDay, true);
+test("Alpha Vantage, recorded: an unknown symbol is an unknown symbol", async () => {
+	const fetch = replay([[isRequest(av.unknown), av.unknown]]);
+	await assert.rejects(avProvider(fetch, av.unknown).quote("ZZZQXV", "stock"), { name: "UnknownSymbolError", code: "UNKNOWN_SYMBOL" });
+	assert.deepEqual(fetch.urls.map(asked), [av.unknown.request.slice(4)], "the provider asks exactly what was recorded (without the key)");
 });
 
 // Frankfurter -------------------------------------------------------------

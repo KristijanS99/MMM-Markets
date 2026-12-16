@@ -75,7 +75,7 @@ test("shape differences: a new or missing key, a changed type; new prices are no
 	assert.deepEqual(shapeDifferences(shapeOf([]), shapeOf([{ a: 1 }])), ["$[]: empty became {a}"]);
 });
 
-test("the weekly check: new prices pass; a changed status, type or field fails; a skipped source is not compared", () => {
+test("the weekly check: new prices pass; a changed status, type or field fails; a skipped source fails only in CI; a rate limit is a warning", () => {
 	const { mkdtempSync, cpSync, readFileSync, writeFileSync, rmSync } = require("node:fs");
 	const os = require("node:os");
 	const path = require("node:path");
@@ -95,23 +95,32 @@ test("the weekly check: new prices pass; a changed status, type or field fails; 
 			rec.body = rec.body.map((row) => ({ ...row, rate: row.rate * 1.1 }));
 			rec.headers["content-type"] = "application/json; charset=UTF-8";
 		});
-		assert.equal(check(fresh, committed).changed, false, "new values, same shape");
+		assert.equal(check(fresh, committed).failed, false, "new values, same shape");
 
 		rmSync(path.join(fresh, "tiingo"), { recursive: true });
 		const skipped = check(fresh, committed);
-		assert.equal(skipped.changed, false);
+		assert.equal(skipped.failed, false, "a skipped source passes on a maintainer's machine");
 		assert.ok(skipped.lines.includes("tiingo/quote.json: not recorded again, not compared"));
+		assert.equal(check(fresh, committed, { ci: true }).failed, true, "in CI a skipped source (a missing key) fails");
+
+		edit("alphavantage/daily.json", (rec) => {
+			rec.body = { Information: "Thank you for using Alpha Vantage! Our standard API rate limit is 25 requests per day." };
+		});
+		const limited = check(fresh, committed);
+		assert.equal(limited.failed, false, "a rate limit is not a shape change");
+		assert.deepEqual(limited.warnings, ["alphavantage/daily.json: rate limited, not compared"]);
+		assert.ok(limited.lines.includes("::warning::alphavantage/daily.json: rate limited, not compared"));
 
 		edit("frankfurter/unknown-currency.json", (rec) => {
 			rec.status = 404;
 		});
 		edit("alphavantage/daily.json", (rec) => {
-			rec.body = { Information: "Thank you for using Alpha Vantage!" };
+			rec.body = { ...JSON.parse(readFileSync(path.join(committed, "alphavantage/daily.json"), "utf8")).body, Extra: "x" };
 		});
 		const report = check(fresh, committed);
-		assert.equal(report.changed, true);
+		assert.equal(report.failed, true);
 		assert.match(report.lines.join("\n"), /unknown-currency\.json: CHANGED\n {2}status 422 became 404/);
-		assert.match(report.lines.join("\n"), /daily\.json: CHANGED\n(.|\n)*\$\.Information: new/);
+		assert.match(report.lines.join("\n"), /daily\.json: CHANGED\n {2}\$\.Extra: new/);
 	} finally {
 		rmSync(fresh, { recursive: true, force: true });
 	}

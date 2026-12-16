@@ -34,10 +34,13 @@ jobs:
         env:
           TIINGO_KEY: ${{ secrets.TIINGO_API_KEY }}
       - name: Compare their shape with the committed recordings
+        id: shape
         if: ${{ !cancelled() }}
         run: node --run fixtures:check -- "$RUNNER_TEMP/recorded-answers"
+      # Only when the comparison failed (a changed shape, or a source not
+      # recorded for a missing secret), not when the integration tests did.
       - name: Upload the new recordings
-        if: ${{ failure() }}
+        if: ${{ failure() && steps.shape.outcome == 'failure' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: recorded-answers

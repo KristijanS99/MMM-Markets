@@ -3,12 +3,14 @@
  *
  *   node --run fixtures:record                  # into test/fixtures/
  *   node --run fixtures:record -- --out <dir>   # somewhere else
+ *   node --run fixtures:record -- --only tiingo # one source alone
  *
  * Tiingo needs TIINGO_KEY (from the environment or `.env`); without it,
  * Tiingo is skipped. It spends 5 of the key's 50 requests an hour.
  * Alpha Vantage uses its documented `demo` key on the documentation's own
- * example request (TIME_SERIES_DAILY for IBM), and the same request with a
- * made-up key: 2 requests, none of a user's 25 a day. Frankfurter
+ * example request (TIME_SERIES_DAILY for IBM), and a made-up key for an
+ * unknown symbol (Alpha Vantage accepts a made-up key): 2 requests,
+ * none of a user's 25 a day. Frankfurter
  * needs no key: 2 requests.
  *
  * Tiingo's and Alpha Vantage's numbers are made up before anything is
@@ -27,8 +29,13 @@ const TIINGO = "https://api.tiingo.com";
 const ALPHA_VANTAGE = "https://www.alphavantage.co/query";
 const FRANKFURTER = "https://api.frankfurter.dev/v2/providers/ecb/rates";
 
-const outArg = process.argv.indexOf("--out");
-const out = outArg > 0 ? path.resolve(process.argv[outArg + 1]) : path.join(__dirname, "..", "test", "fixtures");
+const argument = (name) => {
+	const at = process.argv.indexOf(name);
+	return at > 0 ? process.argv[at + 1] : "";
+};
+const out = argument("--out") ? path.resolve(argument("--out")) : path.join(__dirname, "..", "test", "fixtures");
+// --only <source>: record one source alone.
+const only = argument("--only");
 
 // One clock for every request, so the dates asked for match `recordedAt`
 // (the replay tests run the providers at that moment).
@@ -60,11 +67,12 @@ const plan = [
 	{
 		source: "alphavantage",
 		requests: [
+			// Exactly the documentation's example: the demo key answers nothing
+			// else, not even this with the provider's outputsize=compact (it
+			// sent an "Information" notice, December 2026). Compact is the
+			// default, so the answer is the same.
 			{ name: "daily", url: `${ALPHA_VANTAGE}?function=TIME_SERIES_DAILY&symbol=IBM&apikey=demo`, scrub: scrubAlphaVantage },
-			// Alpha Vantage answered this with the series (December 2026): it
-			// does not reject a made-up key here. Recorded so that the weekly
-			// comparison notices if it starts to.
-			{ name: "fake-key", url: `${ALPHA_VANTAGE}?function=TIME_SERIES_DAILY&symbol=IBM&apikey=${fakeAlphaVantageKey}`, scrub: scrubAlphaVantage, secrets: [fakeAlphaVantageKey] }
+			{ name: "unknown-symbol", url: `${ALPHA_VANTAGE}?function=TIME_SERIES_DAILY&symbol=ZZZQXV&outputsize=compact&apikey=${fakeAlphaVantageKey}`, scrub: scrubAlphaVantage, secrets: [fakeAlphaVantageKey] }
 		]
 	},
 	{
@@ -108,6 +116,7 @@ async function record (source, { name, url, headers = {}, secrets = [], scrub = 
 
 (async () => {
 	for (const { source, skip, requests } of plan) {
+		if (only && source !== only) continue;
 		if (skip) {
 			process.stdout.write(`${skip}\n`);
 			continue;
