@@ -32,7 +32,7 @@ To try a change on a mirror, put your checkout in `~/MagicMirror/modules/MMM-Mar
 - CSS classes start with `mkt-`, so they never clash with other modules.
 - No runtime dependencies: the helper uses Node's built-in `fetch` and `node:` imports. Development tools (ESLint) are fine.
 - A data source is added only if its terms allow this use: personal display, and open-source software that calls it with each user's own key. Say which terms you checked in the pull request.
-- Keys are the user's own. The module never ships a key and never logs one. The unit test [`test/no-keys.test.js`](test/no-keys.test.js) fails when a tracked file holds a key-shaped value next to `tiingoKey`, `alphaVantageKey`, `TIINGO_KEY`, `ALPHAVANTAGE_KEY` or `apikey=`; in examples use a placeholder like `"your-tiingo-token"`.
+- Keys are the user's own. The module never ships a key and never logs one. The unit test [`test/no-keys.test.js`](test/no-keys.test.js) fails when a tracked file holds a key-shaped value next to `tiingoKey`, `alphaVantageKey`, `TIINGO_KEY`, `TIINGO_API_KEY`, `ALPHAVANTAGE_KEY`, `ALPHA_VANTAGE_KEY`, `apikey=`, `token=` or `Authorization: Token`; in examples use a placeholder like `"your-tiingo-token"`.
 - Workflows use only GitHub's own actions, pinned to a full commit SHA with the version as a comment (`actions/checkout@<sha> # v7`). Dependabot updates the pins.
 - Behaviour changes come with tests. The unit tests never touch the network.
 
