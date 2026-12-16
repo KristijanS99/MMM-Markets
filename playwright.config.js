@@ -6,6 +6,10 @@
 const { defineConfig } = require("@playwright/test");
 
 const mmDir = process.env.MM_DIR;
+// Without it the test would run against whatever listens on port 8080.
+if (!mmDir) {
+	throw new Error("MM_DIR is not set: the browser test runs in CI only, against the MagicMirror² that test-e2e/setup-magicmirror.sh installs there.");
+}
 
 module.exports = defineConfig({
 	testDir: "test-e2e",
@@ -34,15 +38,13 @@ module.exports = defineConfig({
 		colorScheme: "dark",
 		trace: "retain-on-failure"
 	},
-	webServer: mmDir
-		? {
-			command: "node serveronly",
-			cwd: mmDir,
-			url: "http://localhost:8080",
-			reuseExistingServer: false,
-			timeout: 60 * 1000,
-			stdout: "pipe",
-			stderr: "pipe"
-		}
-		: undefined
+	webServer: {
+		command: "node serveronly",
+		cwd: mmDir,
+		url: "http://localhost:8080",
+		reuseExistingServer: false,
+		timeout: 60 * 1000,
+		stdout: "pipe",
+		stderr: "pipe"
+	}
 });

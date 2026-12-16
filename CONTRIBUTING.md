@@ -43,7 +43,7 @@ A change to how the module looks fails the `e2e` job on purpose. To approve it:
 2. Copy the images you accept into the repository (`cp /tmp/e2e/new/*.png test-e2e/screenshots/`), commit them to the pull request and push.
 3. Review them in the pull request's Files changed tab, which shows the old and the new image side by side, and check that the job is green again.
 
-Never make the reference images on your own computer: fonts and rendering differ from GitHub's runners.
+Never make the reference images on your own computer: fonts and rendering differ from GitHub's runners. If the screenshots differ after an update of GitHub's runner image with no code change (its system packages and fallback fonts are used), approve the new images the same way.
 
 To try a change on a mirror, put your checkout in `~/MagicMirror/modules/MMM-Markets` and restart MagicMirror². `provider: "demo"` shows made-up prices with no network and no key, and `demoState` shows the other states (loading, closed, stale, offline, connection-lost).
 

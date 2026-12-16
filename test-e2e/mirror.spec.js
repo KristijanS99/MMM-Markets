@@ -12,6 +12,9 @@
 const { existsSync } = require("node:fs");
 const { test, expect } = require("@playwright/test");
 
+// NOW must stay in the past: the demo's quotes carry the server's real
+// time, and stocks look fresh only because their age (browser time minus
+// quote time) is negative (MarketsCore.isStale).
 const NOW = new Date("2026-01-05T12:00:00Z");
 const DEFAULT_SYMBOLS = ["AAPL", "NVDA", "MSFT", "EUR/USD", "EUR/CZK"];
 const TILE_SYMBOLS = ["AAPL", "NVDA", "MSFT", "SAP", "EUR/USD", "EUR/CZK"];
@@ -85,5 +88,5 @@ test("featured", async ({ page }) => {
 	await expect(module.locator(".mkt-big .mkt-spark path.mkt-line")).toHaveCount(1);
 	await expect(module.locator(".mkt-axis span")).toHaveCount(3);
 	await expect(module.locator(".mkt-dots i")).toHaveCount(DEFAULT_SYMBOLS.length);
-	await matchesReference(module, "featured.png", { mask: [module.locator(".mkt-axis")] });
+	await matchesReference(module, "featured.png", { mask: [module.locator(".mkt-axis")], maskColor: "#000000" });
 });

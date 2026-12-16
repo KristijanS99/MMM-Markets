@@ -28,8 +28,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      # The tag, and the commit it must point to.
       - name: Install MagicMirror² v2.38.0
-        run: test-e2e/setup-magicmirror.sh v2.38.0 "$RUNNER_TEMP/MagicMirror"
+        run: test-e2e/setup-magicmirror.sh v2.38.0 "$RUNNER_TEMP/MagicMirror" f138f5b690ceab6450f55c852ac81d268363f563
       - name: Run the browser test
         run: node --run test:e2e
         env:

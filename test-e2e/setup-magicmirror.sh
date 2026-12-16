@@ -2,14 +2,21 @@
 # Installs MagicMirror² for the browser test, server only, with this module
 # and test-e2e/config.js. Meant for CI runners only.
 #
-#   test-e2e/setup-magicmirror.sh <tag> <directory>
+#   test-e2e/setup-magicmirror.sh <tag> <directory> [<commit>]
+#
+# With <commit>, the tag must point to that commit (tags can move).
 set -euo pipefail
 
-ref="${1:?usage: setup-magicmirror.sh <tag> <directory>}"
-dir="${2:?usage: setup-magicmirror.sh <tag> <directory>}"
+usage="usage: setup-magicmirror.sh <tag> <directory> [<commit>]"
+ref="${1:?$usage}"
+dir="${2:?$usage}"
+sha="${3:-}"
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 
 git clone --quiet --depth 1 --branch "$ref" https://github.com/MagicMirrorOrg/MagicMirror.git "$dir"
+if [ -n "$sha" ]; then
+	test "$(git -C "$dir" rev-parse HEAD)" = "$sha" || { echo "MagicMirror² $ref is not $sha" >&2; exit 1; }
+fi
 # Server only: no development tools, no Electron (an optional dependency).
 (cd "$dir" && npm ci --omit=dev --omit=optional --no-audit --no-fund --no-update-notifier)
 
