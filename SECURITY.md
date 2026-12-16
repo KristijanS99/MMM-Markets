@@ -8,7 +8,7 @@ Include what you found, how to reproduce it, which version of MMM-Markets you us
 
 ## Supported versions
 
-Fixes go into the latest release and `main`. Update with `git pull` as described in the README's [Update](README.md#update) section.
+Only the latest version is supported. Fixes land on `main` and in the next release; update with `git pull` as described in the README's [Update](README.md#update) section.
 
 ## Out of scope
 

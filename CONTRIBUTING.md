@@ -24,7 +24,7 @@ node --run test:integration  # the real price sources; spends real API requests
 
 The integration tests read your own keys from the environment or from a gitignored `.env` (copy [`.env.example`](.env.example)). See [Development](README.md#development) in the README.
 
-To try a change on a mirror, put your checkout in `~/MagicMirror/modules/MMM-Markets` and restart MagicMirror². `provider: "demo"` shows made-up prices with no network and no key, and `demoState` shows the other states (loading, closed, stale, offline).
+To try a change on a mirror, put your checkout in `~/MagicMirror/modules/MMM-Markets` and restart MagicMirror². `provider: "demo"` shows made-up prices with no network and no key, and `demoState` shows the other states (loading, closed, stale, offline, connection-lost).
 
 ### Conventions
 
@@ -44,14 +44,14 @@ To try a change on a mirror, put your checkout in `~/MagicMirror/modules/MMM-Mar
 5. Update the README and [`config.schema.json`](config.schema.json) when an option changes.
 6. Write `Closes #N` in the description for the issue it finishes.
 
-`main` is protected: changes reach it only through a pull request, the CI checks (lint and unit tests on Node.js 22 and 24) must pass, and review threads must be resolved. Users install and update straight from `main` with `git pull`, so `main` must always work.
+`main` is protected: changes reach it only through a pull request, the CI checks (lint and unit tests on Node.js 22 and 24) must pass, and review threads must be resolved (repository admins can bypass these rules in an emergency). Users install and update straight from `main` with `git pull`, so `main` must always work.
 
 ## Releases
 
 Maintainers release by hand, following [Semantic Versioning](https://semver.org/): a fix is a patch release, a new feature or option a minor release, and a change that breaks existing configs a major release.
 
 1. On a branch `chore/release-X.Y.Z`:
-   - In [CHANGELOG.md](CHANGELOG.md), move the `Unreleased` entries under a new `## [X.Y.Z] - YYYY-MM-DD` heading, leave `## [Unreleased]` empty above it, and update the links at the bottom (`[Unreleased]` compares `vX.Y.Z...HEAD`; add `[X.Y.Z]` for the new tag).
+   - In [CHANGELOG.md](CHANGELOG.md), move the `Unreleased` entries under a new `## [X.Y.Z] - YYYY-MM-DD` heading, leave `## [Unreleased]` empty above it, and update the links at the bottom: `[Unreleased]` compares `vX.Y.Z...HEAD`, and a new line `[X.Y.Z]: https://github.com/KristijanS99/MMM-Markets/compare/vPREVIOUS...vX.Y.Z` links the new version's changes.
    - Run `npm version X.Y.Z --no-git-tag-version` to update `package.json` and `package-lock.json`.
    - Open a pull request titled `chore: release X.Y.Z` and merge it once CI passes.
 2. Tag the merge commit:
@@ -70,7 +70,7 @@ Maintainers release by hand, following [Semantic Versioning](https://semver.org/
    rm notes.md
    ```
 
-Release tags (`v*`) are protected: they can't be moved or deleted.
+Release tags (`v*`) are protected: they can't be moved or deleted (again, repository admins can bypass this).
 
 ## Code of conduct
 
