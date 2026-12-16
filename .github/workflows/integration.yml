@@ -1,7 +1,8 @@
 name: Integration
 
-# Real price sources with the repository's keys. Never on pull_request, so
-# that forks and Dependabot cannot reach the secrets.
+# Real price sources with the repository's keys, and the shape check of the
+# recorded answers (test/fixtures). Never on pull_request, so that forks and
+# Dependabot cannot reach the secrets.
 on:
   workflow_dispatch:
   schedule:
@@ -24,3 +25,21 @@ jobs:
         env:
           TIINGO_KEY: ${{ secrets.TIINGO_API_KEY }}
           ALPHAVANTAGE_KEY: ${{ secrets.ALPHAVANTAGE_KEY }}
+      # Records the answers again (5 more Tiingo requests: 17 at most per
+      # run) and compares their shape with test/fixtures. Runs even when
+      # the integration tests failed.
+      - name: Record the answers
+        if: ${{ !cancelled() }}
+        run: node --run fixtures:record -- --out "$RUNNER_TEMP/recorded-answers"
+        env:
+          TIINGO_KEY: ${{ secrets.TIINGO_API_KEY }}
+      - name: Compare their shape with the committed recordings
+        if: ${{ !cancelled() }}
+        run: node --run fixtures:check -- "$RUNNER_TEMP/recorded-answers"
+      - name: Upload the new recordings
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: recorded-answers
+          path: ${{ runner.temp }}/recorded-answers
+          if-no-files-found: ignore
