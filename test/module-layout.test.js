@@ -135,12 +135,24 @@ test("the CSS styles only prefixed classes", () => {
 test("narrow regions: the rows' chart column shrinks, labels are cut short, the featured list can fall to one column", () => {
 	const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "css", "MMM-Markets.css"), "utf8");
 	const rule = (selector) => {
-		const at = css.indexOf(`${selector} {`);
+		const at = css.indexOf(selector.endsWith("{") ? selector : `${selector} {`);
 		assert.ok(at >= 0, selector);
 		return css.slice(at, css.indexOf("}", at));
 	};
-	assert.match(rule(".mmm-markets.mkt-rows .mkt-row"), /grid-template-columns: minmax\(3\.5rem, 1fr\) minmax\(2rem, 5\.2rem\) 4\.4rem 3\.6rem/);
+	// The columns' sizes, shared by the rows and their skeleton.
+	const columns = rule(".mmm-markets {").match(/--mkt-row-columns:\s*([^;]+);/);
+	assert.ok(columns, "--mkt-row-columns");
+	// From 15.6 rem up the columns are as wide as ever; between 13.6 and
+	// 15.6 rem only the chart shrinks; below that the label, the price and
+	// the change shrink together (in proportion to their widths), so nothing
+	// sticks out of the row.
+	assert.equal(columns[1].replace(/\s+/g, " "), "minmax(min(3.5rem, calc((100% - 2.1rem) * 3.5 / 11.5)), 1fr) minmax(0, 5.2rem) minmax(min(4.4rem, calc((100% - 2.1rem) * 4.4 / 11.5)), 4.4rem) minmax(min(3.6rem, calc((100% - 2.1rem) * 3.6 / 11.5)), 3.6rem)");
+	assert.match(rule(".mmm-markets.mkt-rows .mkt-row"), /grid-template-columns: var\(--mkt-row-columns\)/);
+	assert.match(rule(".mmm-markets .mkt-skel-row"), /grid-template-columns: var\(--mkt-row-columns\)/);
 	assert.match(rule(".mmm-markets.mkt-rows .mkt-sym"), /text-overflow: ellipsis/);
+	for (const cell of [".mkt-price", ".mkt-chg"]) {
+		assert.match(rule(`.mmm-markets.mkt-rows ${cell}`), /min-width: 0;.*overflow: clip;.*text-overflow: ellipsis/, cell);
+	}
 	assert.match(rule(".mmm-markets.mkt-rows .mkt-label"), /min-width: 0/);
 	assert.match(rule(".mmm-markets.mkt-featured .mkt-rest"), /repeat\(auto-fill, minmax\(8rem, 1fr\)\)/);
 	assert.match(rule(".mmm-markets .mkt-foot"), /flex-wrap: wrap/);
