@@ -9,6 +9,7 @@
  * history's dates come from MagicMirror²'s server, whose clock is not
  * fixed, so the featured chart's date axis is masked.
  */
+const { existsSync } = require("node:fs");
 const { test, expect } = require("@playwright/test");
 
 const NOW = new Date("2026-01-05T12:00:00Z");
@@ -16,6 +17,23 @@ const DEFAULT_SYMBOLS = ["AAPL", "NVDA", "MSFT", "EUR/USD", "EUR/CZK"];
 const TILE_SYMBOLS = ["AAPL", "NVDA", "MSFT", "SAP", "EUR/USD", "EUR/CZK"];
 
 let problems;
+
+/**
+ * Compares an element with its reference image in test-e2e/screenshots/.
+ * A missing reference image fails too: Playwright writes the new one there
+ * and would pass. E2E_SKIP_SCREENSHOTS=1 skips the comparison (the newest
+ * MagicMirror² job).
+ * @param {import("@playwright/test").Locator} locator The element.
+ * @param {string} name The image's file name.
+ * @param {object} [options] Options of toHaveScreenshot.
+ */
+async function matchesReference (locator, name, options) {
+	if (process.env.E2E_SKIP_SCREENSHOTS) return;
+	const file = test.info().snapshotPath(name, { kind: "screenshot" });
+	const existed = existsSync(file);
+	await expect(locator).toHaveScreenshot(name, options);
+	expect(existed, `test-e2e/screenshots/${name} is missing; the new image is in this run's e2e-screenshots artifact`).toBe(true);
+}
 
 test.beforeEach(async ({ page }) => {
 	problems = [];
@@ -47,7 +65,7 @@ test("rows", async ({ page }) => {
 	await expect(module.locator(".mkt-spark path.mkt-line")).toHaveCount(DEFAULT_SYMBOLS.length);
 	await expect(module.locator(".mkt-problem")).toHaveCount(0);
 	await expect(module.locator(".mkt-foot")).toHaveText(/Market open.*Demo data · Updated 12:00/);
-	await expect(module).toHaveScreenshot("rows.png");
+	await matchesReference(module, "rows.png");
 });
 
 test("tiles", async ({ page }) => {
@@ -55,7 +73,7 @@ test("tiles", async ({ page }) => {
 	await expect(module.locator(".mkt-sym")).toHaveText(TILE_SYMBOLS);
 	await expect(module.locator(".mkt-spark path.mkt-line")).toHaveCount(TILE_SYMBOLS.length);
 	await expect(module.locator(".mkt-problem")).toHaveCount(0);
-	await expect(module).toHaveScreenshot("tiles.png");
+	await matchesReference(module, "tiles.png");
 });
 
 test("featured", async ({ page }) => {
@@ -67,5 +85,5 @@ test("featured", async ({ page }) => {
 	await expect(module.locator(".mkt-big .mkt-spark path.mkt-line")).toHaveCount(1);
 	await expect(module.locator(".mkt-axis span")).toHaveCount(3);
 	await expect(module.locator(".mkt-dots i")).toHaveCount(DEFAULT_SYMBOLS.length);
-	await expect(module).toHaveScreenshot("featured.png", { mask: [module.locator(".mkt-axis")] });
+	await matchesReference(module, "featured.png", { mask: [module.locator(".mkt-axis")] });
 });
