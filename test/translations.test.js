@@ -24,7 +24,15 @@ test("English is registered first, so MagicMirror² falls back to it", () => {
 });
 
 test("a language added to LANGUAGES is registered after English, mapped to its file", () => {
-	const def = loadDefinition(undefined, (code) => code.replace(/const LANGUAGES = \["en"\];/, () => 'const LANGUAGES = ["en", "pt-br"];'));
+	// Any list, so that the test still works once translators add languages.
+	let edited = false;
+	const def = loadDefinition(undefined, (code) => {
+		return code.replace(/const LANGUAGES = \[[^\]]*\];/, () => {
+			edited = true;
+			return 'const LANGUAGES = ["en", "pt-br"];';
+		});
+	});
+	assert.ok(edited, "MMM-Markets.js has no `const LANGUAGES = [...];` line to edit");
 	// Entries in order: MagicMirror² falls back to the first.
 	assert.deepEqual(Object.entries(def.getTranslations()), [["en", "translations/en.json"], ["pt-br", "translations/pt-br.json"]]);
 });
