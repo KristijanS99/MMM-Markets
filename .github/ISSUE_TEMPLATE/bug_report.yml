@@ -1,0 +1,54 @@
+name: Bug report
+description: Something in MMM-Markets doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Remove `tiingoKey` and `alphaVantageKey` from anything you paste here.** Security problems go through [private vulnerability reporting](https://github.com/KristijanS99/MMM-Markets/security/advisories/new) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw on the mirror. A screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: module-version
+    attributes:
+      label: MMM-Markets version
+      description: The version in the module's `package.json`, or the output of `git log -1 --format=%h` in the module's folder.
+    validations:
+      required: true
+  - type: input
+    id: mm-version
+    attributes:
+      label: MagicMirror² version
+      description: The version in MagicMirror²'s `package.json`.
+    validations:
+      required: true
+  - type: input
+    id: node-version
+    attributes:
+      label: Node.js version
+      description: The output of `node --version`.
+  - type: textarea
+    id: config
+    attributes:
+      label: Module config, keys removed
+      description: The MMM-Markets block from `config/config.js`. Replace each key with `"…"`.
+      render: js
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log lines
+      description: Lines mentioning MMM-Markets from the MagicMirror² log (for example `pm2 logs`) and from the browser console. Check them for keys before posting.
+      render: shell

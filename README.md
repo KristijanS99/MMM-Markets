@@ -1,5 +1,7 @@
 # MMM-Markets
 
+[![CI](https://github.com/KristijanS99/MMM-Markets/actions/workflows/ci.yml/badge.svg)](https://github.com/KristijanS99/MMM-Markets/actions/workflows/ci.yml)
+
 A [MagicMirror²](https://magicmirror.builders) module that shows stocks and currencies with quiet line charts, in three layouts.
 
 ![MMM-Markets on a mirror: three stocks and two currency pairs with 30-day charts, live prices from Tiingo and the ECB](screenshots/screenshot.png)
@@ -9,6 +11,11 @@ Exchange rates come from the European Central Bank (no key needed); stocks need 
 The three layouts, `rows`, `tiles` and `featured`, shown with made-up prices (`provider: "demo"`):
 
 ![Rows, tiles and featured layouts with demo prices](screenshots/layouts.png)
+
+## Requirements
+
+- MagicMirror² 2.38 or later
+- Node.js 22 or later
 
 ## Install
 
@@ -104,6 +111,12 @@ node --run test:integration  # integration tests: the real price sources
 The unit tests (`test/`) never touch the network. The integration tests (`test-integration/`) ask the real sources and check the answers' shape and sanity, not exact prices. **They spend real API requests:** up to 12 of your Tiingo key's 50 an hour and one of Alpha Vantage's 25 a day (Frankfurter needs no key). They read `TIINGO_KEY` and `ALPHAVANTAGE_KEY` from the environment, or from a `.env` file in the repository root: copy [`.env.example`](.env.example) to `.env` (it is gitignored) and fill in your own keys. A source whose key is missing is skipped; Frankfurter always runs.
 
 On GitHub, the integration tests run weekly and on demand (the `Integration` workflow), with the keys as repository secrets; they never run for pull requests.
+
+## Support and contributing
+
+- Bugs and questions about this module: [open an issue](https://github.com/KristijanS99/MMM-Markets/issues/new/choose). Remove your keys from anything you paste.
+- Security problems: report them privately, as described in [SECURITY.md](SECURITY.md).
+- Pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

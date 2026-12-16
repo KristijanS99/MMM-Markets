@@ -1,0 +1,77 @@
+# Contributing to MMM-Markets
+
+Thank you for helping. This page explains how to ask, report and propose changes, and how changes and releases are made.
+
+## Questions, bugs and ideas
+
+- **A bug or a question about this module:** [open an issue](https://github.com/KristijanS99/MMM-Markets/issues/new/choose). The bug form asks for your versions, your module config and the log lines. **Remove `tiingoKey` and `alphaVantageKey` from the config before you paste it.**
+- **An idea or a new feature:** open a feature request first, before writing code, so we can agree on it.
+- **A security problem:** don't open a public issue. See [SECURITY.md](SECURITY.md).
+- **General MagicMirror² help:** the [MagicMirror² forum](https://forum.magicmirror.builders/).
+
+## Development
+
+You need Node.js 22 or later.
+
+```bash
+git clone https://github.com/KristijanS99/MMM-Markets
+cd MMM-Markets
+npm ci
+node --run lint
+node --run test              # unit tests: no network, no keys
+node --run test:integration  # the real price sources; spends real API requests
+```
+
+The integration tests read your own keys from the environment or from a gitignored `.env` (copy [`.env.example`](.env.example)). See [Development](README.md#development) in the README.
+
+To try a change on a mirror, put your checkout in `~/MagicMirror/modules/MMM-Markets` and restart MagicMirror². `provider: "demo"` shows made-up prices with no network and no key, and `demoState` shows the other states (loading, closed, stale, offline).
+
+### Conventions
+
+- English only. Every text the module shows lives in [`translations/en.json`](translations/en.json).
+- CSS classes start with `mkt-`, so they never clash with other modules.
+- No runtime dependencies: the helper uses Node's built-in `fetch` and `node:` imports. Development tools (ESLint) are fine.
+- A data source is added only if its terms allow this use: personal display, and open-source software that calls it with each user's own key. Say which terms you checked in the pull request.
+- Keys are the user's own. The module never ships a key and never logs one.
+- Behaviour changes come with tests. The unit tests never touch the network.
+
+## Pull requests
+
+1. For anything bigger than a typo, open or pick an issue first.
+2. Branch from `main` with a name like `fix/short-name` or `feat/short-name`.
+3. Give the pull request a [Conventional Commits](https://www.conventionalcommits.org/) title: `fix: …`, `feat: …`, `docs: …`, `chore: …`, `test: …`, `refactor: …`, `ci: …`. Pull requests are squash-merged, so the title becomes the commit on `main`.
+4. Add an entry under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) for anything a user would notice (Added, Changed, Fixed or Removed).
+5. Update the README and [`config.schema.json`](config.schema.json) when an option changes.
+6. Write `Closes #N` in the description for the issue it finishes.
+
+`main` is protected: changes reach it only through a pull request, the CI checks (lint and unit tests on Node.js 22 and 24) must pass, and review threads must be resolved. Users install and update straight from `main` with `git pull`, so `main` must always work.
+
+## Releases
+
+Maintainers release by hand, following [Semantic Versioning](https://semver.org/): a fix is a patch release, a new feature or option a minor release, and a change that breaks existing configs a major release.
+
+1. On a branch `chore/release-X.Y.Z`:
+   - In [CHANGELOG.md](CHANGELOG.md), move the `Unreleased` entries under a new `## [X.Y.Z] - YYYY-MM-DD` heading, leave `## [Unreleased]` empty above it, and update the links at the bottom (`[Unreleased]` compares `vX.Y.Z...HEAD`; add `[X.Y.Z]` for the new tag).
+   - Run `npm version X.Y.Z --no-git-tag-version` to update `package.json` and `package-lock.json`.
+   - Open a pull request titled `chore: release X.Y.Z` and merge it once CI passes.
+2. Tag the merge commit:
+
+   ```bash
+   git switch main && git pull
+   git tag -a vX.Y.Z -m "vX.Y.Z"
+   git push origin vX.Y.Z
+   ```
+
+3. Publish the GitHub release with that version's changelog section as its notes:
+
+   ```bash
+   awk '/^## \[X\.Y\.Z\]/{f=1;next} /^## \[/{f=0} /^\[/{f=0} f' CHANGELOG.md > notes.md
+   gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file notes.md
+   rm notes.md
+   ```
+
+Release tags (`v*`) are protected: they can't be moved or deleted.
+
+## Code of conduct
+
+Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
