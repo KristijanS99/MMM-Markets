@@ -42,11 +42,12 @@ const fakeDocument = {
 /**
  * Loads the module's definition.
  * @param {object} [mmConfig] MagicMirror²'s own config (the global `config`).
+ * @param {Function} [edit] Changes the module's source before it runs.
  * @returns {object} What the module passes to `Module.register`.
  */
-function loadDefinition (mmConfig) {
+function loadDefinition (mmConfig, edit = (code) => code) {
 	let definition;
-	const code = fs.readFileSync(path.join(__dirname, "..", "MMM-Markets.js"), "utf8");
+	const code = edit(fs.readFileSync(path.join(__dirname, "..", "MMM-Markets.js"), "utf8"));
 	vm.runInNewContext(code, {
 		Module: { register: (name, def) => { definition = def; } },
 		Log: { info () {}, error () {} },
@@ -94,4 +95,4 @@ function walk (root) {
 	return [root, ...(root.children || []).flatMap(walk)];
 }
 
-module.exports = { createInstance, walk };
+module.exports = { createInstance, loadDefinition, walk };

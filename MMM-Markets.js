@@ -7,6 +7,19 @@
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
+/*
+ * The languages in translations/, by MagicMirror²'s language code ("de",
+ * "pt-br", "zh-cn"): a translator adds translations/<code>.json and its code
+ * here (a browser page can't list a folder). Keep "en" first.
+ *
+ * MagicMirror² 2.38 (js/module.js, loadTranslations) lowercases
+ * config.language, loads that language's file and, as the fallback, the
+ * FIRST file getTranslations() names; js/translator.js then looks a key up in
+ * this module's language, the core's language, this module's fallback and the
+ * core's fallback, in that order. So a language not listed here shows English.
+ */
+const LANGUAGES = ["en"];
+
 Module.register("MMM-Markets", {
 	requiresVersion: "2.38.0",
 
@@ -40,7 +53,7 @@ Module.register("MMM-Markets", {
 	},
 
 	getTranslations () {
-		return { en: "translations/en.json" };
+		return Object.fromEntries(LANGUAGES.map((code) => [code, `translations/${code}.json`]));
 	},
 
 	start () {
