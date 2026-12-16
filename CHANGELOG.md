@@ -11,7 +11,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
-- Tiingo: with more than about 44 stocks, every stock showed "Rate limit reached" in the first hour, because the histories used up the hour before the last prices were asked for. Histories now leave 6 requests of each hour to the last prices: every stock gets its price at once, and the charts that do not fit load in the next hour.
+- Tiingo: with more than about 44 stocks, every stock showed "Rate limit reached" in the first hour, because the histories used up the hour before the last prices were asked for. Histories now leave 6 requests of each hour to the last prices: every stock gets its price at once (a stock Tiingo has no last price for waits for its history, so it may show "Rate limit reached" until the next hour), and the charts that do not fit load in the next hour.
 - Tiingo: tickers that are the same to Tiingo (`BRK.B` and `BRK-B`) are asked for once in the request for last prices; each still gets its price.
 - The `rows` layout no longer overflows in regions narrower than about 15.6rem: the chart shrinks first, then the symbol, price and change are cut short with an ellipsis.
 
