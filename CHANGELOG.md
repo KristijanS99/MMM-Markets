@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- A troubleshooting section in the README: what each message on the mirror means and what to do.
+
 ## [1.0.0] - 2026-12-14
 
 ### Added
