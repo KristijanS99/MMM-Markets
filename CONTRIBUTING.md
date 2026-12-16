@@ -33,6 +33,18 @@ node --run test              # the replay tests must still pass
 
 Review the diff before committing. The weekly `Integration` workflow records them again and fails when an answer's shape changed, with the new recordings attached to the run. [`test/fixtures/README.md`](test/fixtures/README.md) says where each recording came from.
 
+### The browser test and its screenshots
+
+The `E2E` workflow runs the module in a real MagicMirror² (the pinned version, and weekly its newest release), opened in Chromium with Playwright ([`test-e2e/`](test-e2e/)). It runs on GitHub only; MagicMirror² is never downloaded to your computer for it. It fails on any console error or failed request, checks that each layout shows its symbols, and compares each layout with its reference image in [`test-e2e/screenshots/`](test-e2e/screenshots/).
+
+A change to how the module looks fails the `e2e` job on purpose. To approve it:
+
+1. Download the failed run's `e2e-screenshots` artifact: `gh run download <run-id> -n e2e-screenshots -D /tmp/e2e`. `new/` holds the new images, `report/` the expected, actual and diff images.
+2. Copy the images you accept into the repository (`cp /tmp/e2e/new/*.png test-e2e/screenshots/`), commit them to the pull request and push.
+3. Review them in the pull request's Files changed tab, which shows the old and the new image side by side, and check that the job is green again.
+
+Never make the reference images on your own computer: fonts and rendering differ from GitHub's runners. If the screenshots differ after an update of GitHub's runner image with no code change (its system packages and fallback fonts are used), approve the new images the same way.
+
 To try a change on a mirror, put your checkout in `~/MagicMirror/modules/MMM-Markets` and restart MagicMirror². `provider: "demo"` shows made-up prices with no network and no key, and `demoState` shows the other states (loading, closed, stale, offline, connection-lost).
 
 ### Conventions
@@ -54,7 +66,7 @@ To try a change on a mirror, put your checkout in `~/MagicMirror/modules/MMM-Mar
 5. Update the README and [`config.schema.json`](config.schema.json) when an option changes.
 6. Write `Closes #N` in the description for the issue it finishes.
 
-`main` is protected: changes reach it only through a pull request, the CI checks (lint and unit tests on Node.js 22 and 24) must pass, and review threads must be resolved (repository admins can bypass these rules in an emergency). Users install and update straight from `main` with `git pull`, so `main` must always work.
+`main` is protected: changes reach it only through a pull request, the CI checks (lint and unit tests on Node.js 22 and 24, and the browser test `e2e`) must pass, and review threads must be resolved (repository admins can bypass these rules in an emergency). Users install and update straight from `main` with `git pull`, so `main` must always work.
 
 ## Releases
 

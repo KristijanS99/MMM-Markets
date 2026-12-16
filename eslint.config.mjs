@@ -3,7 +3,7 @@ import globals from "globals";
 import js from "@eslint/js";
 
 export default defineConfig([
-	{ ignores: ["node_modules/**"] },
+	{ ignores: ["node_modules/**", "test-results/**", "playwright-report/**"] },
 	{
 		files: ["**/*.js"],
 		languageOptions: {
@@ -32,6 +32,11 @@ export default defineConfig([
 			sourceType: "script",
 			globals: { ...globals.browser, module: "readonly" }
 		}
+	},
+	{
+		// Callbacks of page.evaluate() run in the browser.
+		files: ["test-e2e/**/*.js"],
+		languageOptions: { globals: { ...globals.node, ...globals.browser } }
 	},
 	{
 		files: ["**/*.mjs"],
