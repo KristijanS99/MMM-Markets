@@ -294,3 +294,47 @@ test("a batch refused for the key, or as not found, settles every ticker in it",
 	const quotes = await Promise.all([q.quote("AAPL", "stock"), q.quote("MSFT", "stock")]);
 	assert.deepEqual(quotes.map((x) => x.endOfDay), [true, true]);
 });
+
+test("with 50 stocks the quotes arrive in the first hour; histories past the hour's budget load in the next", async () => {
+	const { fetchItem } = require("../lib/fetch-item.js");
+	const { createHistoryCache } = require("../lib/history-cache.js");
+	let t = open;
+	const budget = tiingoBudget(() => t);
+	const fetch = tiingo();
+	const p = createTiingoProvider({ key: KEY, fetch, now: () => t, budget });
+	const histories = createHistoryCache({ now: () => t });
+	const symbols = Array.from({ length: 50 }, (_, i) => `S${i}`);
+	// One update of the helper: every stock's quote and history at once.
+	const update = () => Promise.all(symbols.map((symbol) => fetchItem({ provider: p, histories, historyKey: symbol, symbol, type: "stock" })));
+
+	const first = await update();
+	assert.deepEqual(first.map((item) => item.status), symbols.map(() => "ok"));
+	assert.ok(first.every((item) => item.quote.price === 214.2 && !item.quote.endOfDay));
+	const loaded = first.filter((item) => item.history.length > 0).length;
+	assert.equal(loaded, 44);
+	// Units are kept for the quotes of the rest of the hour: one every 10 minutes.
+	assert.equal(budget.remaining("hour"), 5);
+	for (let i = 1; i < 6; i++) {
+		t += 10 * minute;
+		const later = await update();
+		assert.ok(later.every((item) => item.status === "ok"), `the update after ${i * 10} minutes has every quote`);
+	}
+	assert.equal(budget.remaining("hour"), 0);
+
+	// The next hour: the histories that waited load.
+	t = open + 60 * minute;
+	const next = await update();
+	assert.ok(next.every((item) => item.status === "ok" && item.history.length > 0));
+});
+
+test("tickers that are the same to Tiingo (BRK.B, BRK-B) are asked for once, and each gets its price", async () => {
+	const fetch = tiingo();
+	const p = provider(fetch);
+	const [dot, hyphen, aapl] = await Promise.all([p.quote("BRK.B", "stock"), p.quote("BRK-B", "stock"), p.quote("AAPL", "stock")]);
+	assert.deepEqual(fetch.urls, ["https://api.tiingo.com/iex/?tickers=brk-b,aapl"]);
+	assert.equal(dot.symbol, "BRK.B");
+	assert.equal(hyphen.symbol, "BRK-B");
+	assert.equal(dot.price, 214.2);
+	assert.equal(hyphen.price, 214.2);
+	assert.equal(aapl.price, 214.2);
+});

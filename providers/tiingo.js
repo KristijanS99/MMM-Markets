@@ -16,7 +16,10 @@
  *   (`/tiingo/daily/<ticker>/prices?startDate=…`): ~30 days of closes.
  *
  * The free plan allows 50 requests an hour and 1000 a day; a budget per key
- * keeps the module inside them. When Tiingo refuses anyway (429), the hour
+ * keeps the module inside them. Histories leave the hour's last 6 requests
+ * to the quotes (one batch every ten minutes), so that a long list of
+ * stocks still gets its prices in the first hour; the histories that do not
+ * fit load in a later hour. When Tiingo refuses anyway (429), the hour
  * counts as used up; a rejected key is not tried again for an hour. The key travels only in the
  * `Authorization: Token …` header, never in a URL, and is never logged.
  */
@@ -34,6 +37,9 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const HISTORY_DAYS = 30;
 const TICKER = /^[A-Z0-9][A-Z0-9.-]{0,14}$/;
+// The requests of an hour that histories leave to the quote batches: one
+// every ten minutes while the market is open.
+const QUOTE_RESERVE = 6;
 // A refusal's "detail" that is about the key, not the ticker.
 const KEY_DETAIL = /token|api key|auth/i;
 
@@ -82,9 +88,9 @@ function createTiingoProvider ({ key, fetch = globalThis.fetch, now = Date.now, 
 		return new KeyRejectedError(SOURCE);
 	};
 
-	const request = async (path, ticker) => {
+	const request = async (path, ticker, { keep } = {}) => {
 		if (now() < rejectedUntil) throw new KeyRejectedError(SOURCE);
-		budget.take();
+		budget.take({ keep });
 		const answer = await getJson(`${API}${path}`, { source: SOURCE, fetch, headers });
 		if (answer.status === 401 || answer.status === 403) throw rejected();
 		if (answer.status === 429) {
@@ -107,7 +113,7 @@ function createTiingoProvider ({ key, fetch = globalThis.fetch, now = Date.now, 
 
 	const daily = (ticker) => memo.get(`daily:${ticker}`, async () => {
 		const from = new Date(now() - HISTORY_DAYS * DAY).toISOString().slice(0, 10);
-		const rows = await request(`/tiingo/daily/${encodeURIComponent(pathTicker(ticker))}/prices?startDate=${from}`, ticker);
+		const rows = await request(`/tiingo/daily/${encodeURIComponent(pathTicker(ticker))}/prices?startDate=${from}`, ticker, { keep: { hour: QUOTE_RESERVE } });
 		const points = rows
 			.filter((row) => row && finite(row.close) !== null && Number.isFinite(closeOn(row.date)))
 			.map((row) => ({ t: closeOn(row.date), v: row.close }))
@@ -117,13 +123,14 @@ function createTiingoProvider ({ key, fetch = globalThis.fetch, now = Date.now, 
 	}, { until: () => now() + 6 * HOUR, errorUntil: keepError });
 
 	// The IEX quotes asked for in the same turn of the event loop, sent
-	// together as one request.
+	// together as one request. Tickers that are the same to Tiingo (BRK.B
+	// and BRK-B) are asked for once and share the row.
 	let batch = null;
 	const sendBatch = async (waiting) => {
-		const tickers = [...waiting.keys()];
+		const tickers = [...new Set([...waiting.keys()].map(pathTicker))];
 		let rows;
 		try {
-			rows = await request(`/iex/?tickers=${tickers.map((t) => encodeURIComponent(pathTicker(t))).join(",")}`, tickers.join(","));
+			rows = await request(`/iex/?tickers=${tickers.map((t) => encodeURIComponent(t)).join(",")}`, tickers.join(","));
 		} catch (error) {
 			// "Not found" for the batch: each ticker is confirmed on its own.
 			if (error.code !== "UNKNOWN_SYMBOL") {
