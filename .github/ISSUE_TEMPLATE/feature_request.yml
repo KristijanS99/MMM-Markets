@@ -1,0 +1,21 @@
+name: Feature request
+description: An idea for MMM-Markets.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you want to do
+      description: What you're trying to show or do on your mirror, and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Your idea
+      description: How it could work. For a new data source, link its terms; MMM-Markets only uses sources whose terms allow this use.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Other ways you considered, or other modules that do something similar.
