@@ -24,6 +24,15 @@ node --run test:integration  # the real price sources; spends real API requests
 
 The integration tests read your own keys from the environment or from a gitignored `.env` (copy [`.env.example`](.env.example)). See [Development](README.md#development) in the README.
 
+The unit tests also replay real answers of the price sources, recorded in [`test/fixtures/`](test/fixtures/README.md) with Tiingo's and Alpha Vantage's numbers made up. To refresh them (5 Tiingo requests with your own `TIINGO_KEY`; Alpha Vantage uses its `demo` key):
+
+```bash
+node --run fixtures:record   # writes test/fixtures/
+node --run test              # the replay tests must still pass
+```
+
+Review the diff before committing. The weekly `Integration` workflow records them again and fails when an answer's shape changed, with the new recordings attached to the run. [`test/fixtures/README.md`](test/fixtures/README.md) says where each recording came from.
+
 To try a change on a mirror, put your checkout in `~/MagicMirror/modules/MMM-Markets` and restart MagicMirror². `provider: "demo"` shows made-up prices with no network and no key, and `demoState` shows the other states (loading, closed, stale, offline, connection-lost).
 
 ### Conventions
