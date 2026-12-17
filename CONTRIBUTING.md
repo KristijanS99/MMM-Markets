@@ -47,6 +47,8 @@ Never make the reference images on your own computer: fonts and rendering differ
 
 To try a change on a mirror, put your checkout in `~/MagicMirror/modules/MMM-Markets` and restart MagicMirror². `provider: "demo"` shows made-up prices with no network and no key, and `demoState` shows the other states (loading, closed, stale, offline, connection-lost).
 
+The [module list](https://modules.magicmirror.builders/) shows the first image file, in alphabetical order of its path, whose path contains `screenshot`, `example`, `sample` or `preview`, shrunk to fit 500×600 pixels. Keep [`screenshots/screenshot.png`](screenshots/screenshot.png) first in that order: a new image in `screenshots/` needs a name that sorts after it.
+
 ### Conventions
 
 - Code, comments and docs in English. Every text the module shows lives in [`translations/en.json`](translations/en.json); other languages are welcome as [translations](#translations).
