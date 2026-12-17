@@ -5,7 +5,7 @@
   "type": "commonjs",
   "main": "MMM-Markets.js",
   "scripts": {
-    "lint": "eslint .",
+    "lint": "eslint",
     "test": "node --test \"test/**/*.test.js\"",
     "test:integration": "node --test \"test-integration/**/*.test.js\"",
     "test:e2e": "playwright test",
