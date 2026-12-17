@@ -10,7 +10,7 @@ Exchange rates come from the European Central Bank (no key needed); stocks need 
 
 The three layouts, `rows`, `tiles` and `featured`, shown with made-up prices (`provider: "demo"`):
 
-![Rows, tiles and featured layouts with demo prices](screenshots/layouts.png)
+![Rows, tiles and featured layouts with demo prices](screenshots/three-layouts.png)
 
 ## Requirements
 
