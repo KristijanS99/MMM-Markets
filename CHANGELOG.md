@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Fixed
+
+- The module no longer stops another module from loading, or fails to load itself, when both use the same internal name (`LANGUAGES` or `SVG_NS`).
+
 ## [1.1.0] - 2026-12-16
 
 ### Added
